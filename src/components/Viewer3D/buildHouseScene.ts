@@ -1,11 +1,18 @@
 import * as THREE from 'three';
 import {
+  DOOR_OPENINGS,
   ELEVATIONS,
   HOUSE_SPEC,
   SKYLIGHT,
+  SLAB_CUTOUTS,
   STAIRS,
+  WALL_SEGMENTS,
+  WINDOW_OPENINGS,
+  type DoorOpeningSpec,
   type FloorId,
   type StairFlightSpec,
+  type WallSegmentSpec,
+  type WindowOpeningSpec,
 } from '../../data/houseSpec';
 import { buildFurniture } from './buildFurniture';
 
@@ -29,6 +36,49 @@ interface WindFollower {
   curve: THREE.CatmullRomCurve3;
   offset: number;
   speed: number;
+}
+
+interface Rect2D {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+}
+
+interface WallOpeningSpan {
+  oStart: number;
+  oEnd: number;
+  openY0: number;
+  openY1: number;
+  door?: DoorOpeningSpec;
+  win?: WindowOpeningSpec;
+}
+
+interface SceneMaterials {
+  exteriorStucco: THREE.MeshStandardMaterial;
+  interiorWall: THREE.MeshStandardMaterial;
+  warmTrim: THREE.MeshStandardMaterial;
+  slabConcrete: THREE.MeshStandardMaterial;
+  sidewalk: THREE.MeshStandardMaterial;
+  porchTile: THREE.MeshStandardMaterial;
+  marbleFloor: THREE.MeshStandardMaterial;
+  woodFloor: THREE.MeshStandardMaterial;
+  terraceTile: THREE.MeshStandardMaterial;
+  wetTile: THREE.MeshStandardMaterial;
+  courtyardGround: THREE.MeshStandardMaterial;
+  oakTread: THREE.MeshStandardMaterial;
+  stairSteel: THREE.MeshStandardMaterial;
+  aluDark: THREE.MeshStandardMaterial;
+  sunLouver: THREE.MeshStandardMaterial;
+  breezeblock: THREE.MeshStandardMaterial;
+  glassClear: THREE.MeshStandardMaterial;
+  glassRailing: THREE.MeshStandardMaterial;
+  polycarbonate: THREE.MeshStandardMaterial;
+  solarCell: THREE.MeshStandardMaterial;
+  solarFrame: THREE.MeshStandardMaterial;
+  neighbor: THREE.MeshStandardMaterial;
+  street: THREE.MeshStandardMaterial;
+  groundBase: THREE.MeshStandardMaterial;
 }
 
 function makeMat(
@@ -78,7 +128,7 @@ function addBox(
 }
 
 /**
- * Helper to place a box by exact min/max bounds [x0..x1, y0..y1, z0..z1].
+ * Helper to place an axis-aligned box by exact min/max bounds [x0..x1, y0..y1, z0..z1].
  */
 function addBounds(
   parent: THREE.Object3D,
@@ -92,9 +142,9 @@ function addBounds(
   castShadow = true,
   receiveShadow = true,
 ): THREE.Mesh {
-  const w = Math.max(0.005, x1 - x0);
-  const h = Math.max(0.005, y1 - y0);
-  const d = Math.max(0.005, z1 - z0);
+  const w = Math.max(0.004, x1 - x0);
+  const h = Math.max(0.004, y1 - y0);
+  const d = Math.max(0.004, z1 - z0);
   return addBox(
     parent,
     w,
@@ -110,126 +160,412 @@ function addBounds(
 }
 
 /**
- * Builds a wall segment with a rectangular opening (door or window) along X.
+ * Subtracts a list of 2D axis-aligned cutouts from a base rectangle without creating overlaps.
  */
-function addWallXWithOpening(
-  parent: THREE.Object3D,
-  x0: number,
-  x1: number,
-  z0: number,
-  z1: number,
-  yBase: number,
-  wallH: number,
-  openX0: number,
-  openX1: number,
-  openY0: number,
-  openY1: number,
-  wallMat: THREE.Material,
-  frameMat?: THREE.Material,
-  glassMat?: THREE.Material,
-): void {
-  const yTop = yBase + wallH;
-  const oy0 = yBase + openY0;
-  const oy1 = yBase + openY1;
+function subtractRects(base: Rect2D, cutouts: readonly Rect2D[]): Rect2D[] {
+  let rects: Rect2D[] = [base];
+  for (const cut of cutouts) {
+    const next: Rect2D[] = [];
+    for (const r of rects) {
+      const ix0 = Math.max(r.x0, cut.x0);
+      const ix1 = Math.min(r.x1, cut.x1);
+      const iz0 = Math.max(r.z0, cut.z0);
+      const iz1 = Math.min(r.z1, cut.z1);
 
-  // Left solid section
-  if (openX0 > x0 + 0.01) {
-    addBounds(parent, x0, openX0, yBase, yTop, z0, z1, wallMat);
-  }
-  // Right solid section
-  if (x1 > openX1 + 0.01) {
-    addBounds(parent, openX1, x1, yBase, yTop, z0, z1, wallMat);
-  }
-  // Lintel above opening
-  if (yTop > oy1 + 0.01) {
-    addBounds(parent, openX0, openX1, oy1, yTop, z0, z1, wallMat);
-  }
-  // Sill below opening (for windows)
-  if (oy0 > yBase + 0.01) {
-    addBounds(parent, openX0, openX1, yBase, oy0, z0, z1, wallMat);
-  }
+      if (ix0 >= ix1 - 0.004 || iz0 >= iz1 - 0.004) {
+        next.push(r);
+        continue;
+      }
 
-  // Optional window/door frame & glazing
-  const zMid = (z0 + z1) / 2;
-  if (frameMat) {
-    const fThick = 0.04;
-    addBounds(parent, openX0, openX0 + fThick, oy0, oy1, zMid - 0.03, zMid + 0.03, frameMat);
-    addBounds(parent, openX1 - fThick, openX1, oy0, oy1, zMid - 0.03, zMid + 0.03, frameMat);
-    addBounds(parent, openX0, openX1, oy1 - fThick, oy1, zMid - 0.03, zMid + 0.03, frameMat);
-    if (openY0 > 0.05) {
-      addBounds(parent, openX0, openX1, oy0, oy0 + fThick, zMid - 0.03, zMid + 0.03, frameMat);
+      if (ix0 > r.x0 + 0.004) next.push({ x0: r.x0, x1: ix0, z0: r.z0, z1: r.z1 });
+      if (r.x1 > ix1 + 0.004) next.push({ x0: ix1, x1: r.x1, z0: r.z0, z1: r.z1 });
+      if (iz0 > r.z0 + 0.004) next.push({ x0: ix0, x1: ix1, z0: r.z0, z1: iz0 });
+      if (r.z1 > iz1 + 0.004) next.push({ x0: ix0, x1: ix1, z0: iz1, z1: r.z1 });
     }
+    rects = next;
   }
-  if (glassMat) {
-    addBounds(
-      parent,
-      openX0 + 0.04,
-      openX1 - 0.04,
-      oy0 + 0.02,
-      oy1 - 0.04,
-      zMid - 0.008,
-      zMid + 0.008,
-      glassMat,
-      false,
-      false,
-    );
-  }
+  return rects;
 }
 
 /**
- * Builds a wall segment with a rectangular opening (door or window) along Z.
+ * Emits a wall sub-box expressed in (uStart..uEnd along primary axis, tStart..tEnd thickness, y0..y1 vertical).
  */
-function addWallZWithOpening(
+function emitWallBox(
   parent: THREE.Object3D,
-  x0: number,
-  x1: number,
-  z0: number,
-  z1: number,
+  isXWall: boolean,
+  u0: number,
+  u1: number,
+  t0: number,
+  t1: number,
+  y0: number,
+  y1: number,
+  mat: THREE.Material,
+  castShadow = true,
+  receiveShadow = true,
+): THREE.Mesh {
+  if (isXWall) {
+    return addBounds(parent, u0, u1, y0, y1, t0, t1, mat, castShadow, receiveShadow);
+  }
+  return addBounds(parent, t0, t1, y0, y1, u0, u1, mat, castShadow, receiveShadow);
+}
+
+function buildDoorAssembly(
+  parent: THREE.Object3D,
+  isXWall: boolean,
+  t0: number,
+  t1: number,
   yBase: number,
-  wallH: number,
-  openZ0: number,
-  openZ1: number,
-  openY0: number,
-  openY1: number,
-  wallMat: THREE.Material,
-  frameMat?: THREE.Material,
+  door: DoorOpeningSpec,
+  mats: SceneMaterials,
 ): void {
-  const yTop = yBase + wallH;
-  const oy0 = yBase + openY0;
-  const oy1 = yBase + openY1;
+  const u0 = isXWall ? door.x : door.z;
+  const u1 = u0 + door.widthM;
+  const y0 = yBase;
+  const y1 = yBase + door.heightM;
+  const tMid = (t0 + t1) / 2;
+  const fThick = 0.04;
 
-  if (openZ0 > z0 + 0.01) {
-    addBounds(parent, x0, x1, yBase, yTop, z0, openZ0, wallMat);
-  }
-  if (z1 > openZ1 + 0.01) {
-    addBounds(parent, x0, x1, yBase, yTop, openZ1, z1, wallMat);
-  }
-  if (yTop > oy1 + 0.01) {
-    addBounds(parent, x0, x1, oy1, yTop, openZ0, openZ1, wallMat);
-  }
-  if (oy0 > yBase + 0.01) {
-    addBounds(parent, x0, x1, yBase, oy0, openZ0, openZ1, wallMat);
+  if (door.kind === 'sliding') {
+    const frameMat = mats.aluDark;
+    emitWallBox(parent, isXWall, u0, u0 + fThick, tMid - 0.032, tMid + 0.032, y0, y1, frameMat);
+    emitWallBox(parent, isXWall, u1 - fThick, u1, tMid - 0.032, tMid + 0.032, y0, y1, frameMat);
+    emitWallBox(parent, isXWall, u0, u1, tMid - 0.032, tMid + 0.032, y1 - fThick, y1, frameMat);
+    emitWallBox(parent, isXWall, u0, u1, tMid - 0.032, tMid + 0.032, y0, y0 + 0.02, frameMat);
+
+    const panels = Math.max(2, door.panels ?? 2);
+    const innerSpan = Math.max(0.2, door.widthM - fThick * 2);
+    const panelW = innerSpan / panels;
+    for (let i = 0; i < panels; i++) {
+      const pu0 = u0 + fThick + i * panelW;
+      const pu1 = pu0 + panelW;
+      const trackOffset = i % 2 === 0 ? -0.012 : 0.012;
+      const ptMid = tMid + trackOffset;
+      // Glass leaf
+      emitWallBox(
+        parent,
+        isXWall,
+        pu0 + 0.02,
+        pu1 - 0.02,
+        ptMid - 0.006,
+        ptMid + 0.006,
+        y0 + 0.03,
+        y1 - fThick - 0.02,
+        mats.glassClear,
+        false,
+        false,
+      );
+      // Perimeter stiles & rails
+      emitWallBox(parent, isXWall, pu0, pu0 + 0.025, ptMid - 0.012, ptMid + 0.012, y0 + 0.02, y1 - fThick, frameMat);
+      emitWallBox(parent, isXWall, pu1 - 0.025, pu1, ptMid - 0.012, ptMid + 0.012, y0 + 0.02, y1 - fThick, frameMat);
+      emitWallBox(parent, isXWall, pu0, pu1, ptMid - 0.012, ptMid + 0.012, y0 + 0.02, y0 + 0.05, frameMat);
+      emitWallBox(parent, isXWall, pu0, pu1, ptMid - 0.012, ptMid + 0.012, y1 - fThick - 0.03, y1 - fThick, frameMat);
+    }
+    return;
   }
 
-  if (frameMat) {
-    const xMid = (x0 + x1) / 2;
-    const f = 0.04;
-    addBounds(parent, xMid - 0.03, xMid + 0.03, oy0, oy1, openZ0, openZ0 + f, frameMat);
-    addBounds(parent, xMid - 0.03, xMid + 0.03, oy0, oy1, openZ1 - f, openZ1, frameMat);
-    addBounds(parent, xMid - 0.03, xMid + 0.03, oy1 - f, oy1, openZ0, openZ1, frameMat);
+  // Swing door frame
+  const frameMat = mats.warmTrim;
+  emitWallBox(parent, isXWall, u0, u0 + fThick, tMid - 0.045, tMid + 0.045, y0, y1, frameMat);
+  emitWallBox(parent, isXWall, u1 - fThick, u1, tMid - 0.045, tMid + 0.045, y0, y1, frameMat);
+  emitWallBox(parent, isXWall, u0, u1, tMid - 0.045, tMid + 0.045, y1 - fThick, y1, frameMat);
+
+  // Subtle ajar door leaf rotated ~26 deg toward openDirDeg around (hingeX, hingeZ)
+  if (
+    door.hingeX !== undefined &&
+    door.hingeZ !== undefined &&
+    door.closedDirDeg !== undefined &&
+    door.openDirDeg !== undefined
+  ) {
+    let deltaDeg = ((door.openDirDeg - door.closedDirDeg + 540) % 360) - 180;
+    const leafDeg = door.closedDirDeg + deltaDeg * 0.28;
+    const leafRad = (leafDeg * Math.PI) / 180;
+    const leafLen = Math.max(0.45, door.widthM - fThick * 2);
+    const leafH = door.heightM - fThick;
+
+    const pivot = new THREE.Group();
+    pivot.position.set(door.hingeX, y0, door.hingeZ);
+    // In Three.js XZ plane: +X is 0 deg, +Z is +90 deg -> rotation.y = -rad
+    pivot.rotation.y = -leafRad;
+
+    addBox(pivot, leafLen, leafH, 0.04, leafLen / 2, leafH / 2, 0, frameMat);
+    // Slim dark lever handle near latch edge
+    addBox(pivot, 0.11, 0.025, 0.08, leafLen - 0.09, 1.0, 0, mats.aluDark, false, false);
+    parent.add(pivot);
+  }
+}
+
+function buildWindowAssembly(
+  parent: THREE.Object3D,
+  isXWall: boolean,
+  t0: number,
+  t1: number,
+  yBase: number,
+  win: WindowOpeningSpec,
+  mats: SceneMaterials,
+): void {
+  const u0 = isXWall ? win.x : win.z;
+  const u1 = u0 + win.widthM;
+  const y0 = yBase + win.sillY;
+  const y1 = yBase + win.headY;
+  const tMid = (t0 + t1) / 2;
+  const winH = Math.max(0.15, y1 - y0);
+
+  if (win.kind === 'breezeblock') {
+    // Perimeter trim frame
+    emitWallBox(parent, isXWall, u0, u0 + 0.03, t0, t1, y0, y1, mats.breezeblock);
+    emitWallBox(parent, isXWall, u1 - 0.03, u1, t0, t1, y0, y1, mats.breezeblock);
+    emitWallBox(parent, isXWall, u0, u1, t0, t1, y0, y0 + 0.03, mats.breezeblock);
+    emitWallBox(parent, isXWall, u0, u1, t0, t1, y1 - 0.03, y1, mats.breezeblock);
+
+    // Perforated breeze-block grid allowing air & light through Bay 3 East corridor wall
+    const spanU = Math.max(0.2, win.widthM - 0.06);
+    const spanY = Math.max(0.15, winH - 0.06);
+    const cols = Math.max(2, Math.round(spanU / 0.21));
+    const rows = Math.max(2, Math.round(spanY / 0.21));
+    const cellU = spanU / cols;
+    const cellY = spanY / rows;
+    const rib = 0.026;
+
+    for (let c = 0; c <= cols; c++) {
+      const cu = u0 + 0.03 + c * cellU;
+      emitWallBox(parent, isXWall, cu - rib / 2, cu + rib / 2, t0 + 0.005, t1 - 0.005, y0 + 0.03, y1 - 0.03, mats.breezeblock);
+    }
+    for (let r = 0; r <= rows; r++) {
+      const cy = y0 + 0.03 + r * cellY;
+      emitWallBox(parent, isXWall, u0 + 0.03, u1 - 0.03, t0 + 0.005, t1 - 0.005, cy - rib / 2, cy + rib / 2, mats.breezeblock);
+    }
+    // Inner perforated cross-diamond detail inside each cell
+    for (let c = 0; c < cols; c++) {
+      const cu0 = u0 + 0.03 + c * cellU;
+      const cuMid = cu0 + cellU / 2;
+      for (let r = 0; r < rows; r++) {
+        const cy0 = y0 + 0.03 + r * cellY;
+        const cyMid = cy0 + cellY / 2;
+        emitWallBox(
+          parent,
+          isXWall,
+          cuMid - 0.012,
+          cuMid + 0.012,
+          tMid - 0.035,
+          tMid + 0.035,
+          cy0 + cellY * 0.25,
+          cy0 + cellY * 0.75,
+          mats.breezeblock,
+        );
+        emitWallBox(
+          parent,
+          isXWall,
+          cu0 + cellU * 0.25,
+          cu0 + cellU * 0.75,
+          tMid - 0.035,
+          tMid + 0.035,
+          cyMid - 0.012,
+          cyMid + 0.012,
+          mats.breezeblock,
+        );
+      }
+    }
+    return;
+  }
+
+  // Aluminum outer frame for sliding / fixed / louver windows
+  const fThick = 0.04;
+  const frameMat = mats.aluDark;
+  emitWallBox(parent, isXWall, u0, u0 + fThick, tMid - 0.032, tMid + 0.032, y0, y1, frameMat);
+  emitWallBox(parent, isXWall, u1 - fThick, u1, tMid - 0.032, tMid + 0.032, y0, y1, frameMat);
+  emitWallBox(parent, isXWall, u0, u1, tMid - 0.032, tMid + 0.032, y0, y0 + fThick, frameMat);
+  emitWallBox(parent, isXWall, u0, u1, tMid - 0.032, tMid + 0.032, y1 - fThick, y1, frameMat);
+
+  if (win.kind === 'louver') {
+    const bladePitch = 0.11;
+    const count = Math.max(3, Math.floor((winH - fThick * 2) / bladePitch));
+    const span = win.widthM - fThick * 2;
+    const numBays = span > 1.3 ? 2 : 1;
+    if (numBays === 2) {
+      const uMid = (u0 + u1) / 2;
+      emitWallBox(parent, isXWall, uMid - 0.02, uMid + 0.02, tMid - 0.03, tMid + 0.03, y0 + fThick, y1 - fThick, frameMat);
+    }
+    for (let i = 0; i < count; i++) {
+      const by = y0 + fThick + (i + 0.5) * ((winH - fThick * 2) / count);
+      const bladeW = isXWall ? span - 0.02 : 0.12;
+      const bladeD = isXWall ? 0.12 : span - 0.02;
+      const bx = isXWall ? (u0 + u1) / 2 : tMid;
+      const bz = isXWall ? tMid : (u0 + u1) / 2;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(bladeW, 0.018, bladeD), frameMat);
+      blade.position.set(bx, by, bz);
+      if (isXWall) blade.rotation.x = 0.45;
+      else blade.rotation.z = -0.45;
+      blade.castShadow = true;
+      blade.receiveShadow = true;
+      parent.add(blade);
+    }
+    return;
+  }
+
+  // Sliding or fixed glass window + center mullion
+  emitWallBox(
+    parent,
+    isXWall,
+    u0 + fThick,
+    u1 - fThick,
+    tMid - 0.007,
+    tMid + 0.007,
+    y0 + fThick,
+    y1 - fThick,
+    mats.glassClear,
+    false,
+    false,
+  );
+  if (win.widthM >= 1.1) {
+    const uMid = (u0 + u1) / 2;
+    emitWallBox(parent, isXWall, uMid - 0.018, uMid + 0.018, tMid - 0.02, tMid + 0.02, y0 + fThick, y1 - fThick, frameMat);
   }
 }
 
 /**
- * Builds a straight 2-flight stair (0 winders) with 10mm glass railing and slim wood handrail.
- * West flight rises South -> North to landing; East flight rises North -> South to upper floor.
+ * Generic 2D -> 3D wall & opening extruder driven directly by WALL_SEGMENTS,
+ * DOOR_OPENINGS, and WINDOW_OPENINGS in houseSpec.ts.
+ */
+function buildWallFromSpec(
+  parent: THREE.Object3D,
+  wall: WallSegmentSpec,
+  doors: readonly DoorOpeningSpec[],
+  windows: readonly WindowOpeningSpec[],
+  mats: SceneMaterials,
+): void {
+  let wx0 = wall.x;
+  let wx1 = wall.x + wall.w;
+  let wz0 = wall.z;
+  let wz1 = wall.z + wall.d;
+
+  // Avoid Z-fighting with T2 arched balcony portal piers (Z=0..0.22) and T3 exterior corner walls
+  if (wall.id === 'w-t2-west' || wall.id === 'w-t2-east') {
+    wz0 = Math.max(wz0, 0.22);
+  } else if (wall.id === 'w-t2-balcony-parapet') {
+    wx0 = Math.max(wx0, 0.28);
+    wx1 = Math.min(wx1, 4.22);
+    wz0 = 0.04;
+    wz1 = 0.11;
+  } else if (wall.id === 'w-t3-front-parapet') {
+    wx0 = Math.max(wx0, 0.2);
+    wx1 = Math.min(wx1, 4.3);
+  }
+
+  const effW = wx1 - wx0;
+  const effD = wz1 - wz0;
+  if (effW <= 0.004 || effD <= 0.004) return;
+
+  const isXWall = effW >= effD;
+  const yBase = wall.yBase;
+  const yTop = yBase + wall.heightM;
+
+  if (wall.kind === 'parapet') {
+    const u0 = isXWall ? wx0 : wz0;
+    const u1 = isXWall ? wx1 : wz1;
+    const t0 = isXWall ? wz0 : wx0;
+    const t1 = isXWall ? wz1 : wx1;
+    const tMid = (t0 + t1) / 2;
+
+    const isOpenGuardrail = wall.id.includes('rail');
+    const curbH = isOpenGuardrail ? 0.1 : Math.min(0.38, wall.heightM * 0.4);
+    const curbMat = isOpenGuardrail ? mats.aluDark : mats.exteriorStucco;
+
+    // Waterproof curb
+    emitWallBox(parent, isXWall, u0, u1, t0, t1, yBase, yBase + curbH, curbMat);
+    // Crisp 10mm tempered glass guardrail
+    if (wall.heightM > curbH + 0.08) {
+      emitWallBox(
+        parent,
+        isXWall,
+        u0,
+        u1,
+        tMid - 0.01,
+        tMid + 0.01,
+        yBase + curbH,
+        yTop - 0.04,
+        mats.glassRailing,
+        false,
+        false,
+      );
+    }
+    // Top aluminum handrail
+    emitWallBox(parent, isXWall, u0, u1, tMid - 0.025, tMid + 0.025, yTop - 0.04, yTop, mats.aluDark);
+    return;
+  }
+
+  const wallMat = wall.kind === 'exterior' ? mats.exteriorStucco : mats.interiorWall;
+  const uStart = isXWall ? wx0 : wz0;
+  const uEnd = isXWall ? wx1 : wz1;
+  const tStart = isXWall ? wz0 : wx0;
+  const tEnd = isXWall ? wz1 : wx1;
+
+  const spans: WallOpeningSpan[] = [];
+  for (const d of doors) {
+    if (d.wallId !== wall.id) continue;
+    const raw0 = isXWall ? d.x : d.z;
+    const oStart = Math.max(uStart, raw0);
+    const oEnd = Math.min(uEnd, raw0 + d.widthM);
+    if (oEnd <= oStart + 0.01) continue;
+    spans.push({
+      oStart,
+      oEnd,
+      openY0: 0,
+      openY1: Math.min(wall.heightM, d.heightM),
+      door: d,
+    });
+  }
+  for (const w of windows) {
+    if (w.wallId !== wall.id) continue;
+    const raw0 = isXWall ? w.x : w.z;
+    const oStart = Math.max(uStart, raw0);
+    const oEnd = Math.min(uEnd, raw0 + w.widthM);
+    if (oEnd <= oStart + 0.01) continue;
+    spans.push({
+      oStart,
+      oEnd,
+      openY0: Math.max(0, w.sillY),
+      openY1: Math.min(wall.heightM, w.headY),
+      win: w,
+    });
+  }
+
+  spans.sort((a, b) => a.oStart - b.oStart);
+
+  let cursor = uStart;
+  for (const sp of spans) {
+    if (sp.oStart > cursor + 0.005) {
+      emitWallBox(parent, isXWall, cursor, sp.oStart, tStart, tEnd, yBase, yTop, wallMat);
+    }
+    if (sp.openY0 > 0.005) {
+      emitWallBox(parent, isXWall, sp.oStart, sp.oEnd, tStart, tEnd, yBase, yBase + sp.openY0, wallMat);
+    }
+    if (sp.openY1 < wall.heightM - 0.005) {
+      emitWallBox(parent, isXWall, sp.oStart, sp.oEnd, tStart, tEnd, yBase + sp.openY1, yTop, wallMat);
+    }
+
+    if (sp.door) {
+      buildDoorAssembly(parent, isXWall, tStart, tEnd, yBase, sp.door, mats);
+    } else if (sp.win) {
+      buildWindowAssembly(parent, isXWall, tStart, tEnd, yBase, sp.win, mats);
+    }
+    cursor = Math.max(cursor, sp.oEnd);
+  }
+
+  if (uEnd > cursor + 0.005) {
+    emitWallBox(parent, isXWall, cursor, uEnd, tStart, tEnd, yBase, yTop, wallMat);
+  }
+}
+
+/**
+ * Builds an open-riser floating stair (0 winders) with oak treads on slim dark-steel
+ * twin stringers so zenith daylight pours straight down onto the Bay 2 green atrium.
  */
 function buildStairFlight(
   parent: THREE.Object3D,
   spec: StairFlightSpec,
   baseY: number,
   treadMat: THREE.Material,
-  stringerMat: THREE.Material,
+  steelStringerMat: THREE.Material,
   glassMat: THREE.Material,
   handrailMat: THREE.Material,
 ): void {
@@ -253,55 +589,86 @@ function buildStairFlight(
   const eastX1 = Math.min(xEnd, eastX0 + eastFlightWidthM);
   const landingZ0 = zStart + treadsPerFlight * treadDepthM;
 
-  // West flight: treadsPerFlight steps rising from zStart toward landingZ0
+  const treadThick = 0.04;
+  const landingTopY = baseY + treadsPerFlight * riserHeightM;
+
+  // Helper to place a slim angled dark-steel stringer beam underneath floating treads
+  const addSlopedStringer = (xCenter: number, zA: number, yA: number, zB: number, yB: number) => {
+    const dz = zB - zA;
+    const dy = yB - yA;
+    const len = Math.hypot(dz, dy);
+    const angle = Math.atan2(dy, dz);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, len), steelStringerMat);
+    beam.position.set(xCenter, (yA + yB) / 2, (zA + zB) / 2);
+    beam.rotation.x = -angle;
+    beam.castShadow = true;
+    beam.receiveShadow = true;
+    parent.add(beam);
+  };
+
+  // West flight: floating oak treads (no solid risers!)
   for (let i = 0; i < treadsPerFlight; i++) {
     const stepTopY = baseY + (i + 1) * riserHeightM;
     const stepZ0 = zStart + i * treadDepthM;
     const stepZ1 = stepZ0 + treadDepthM;
-    // Riser/structural body + warm oak tread cap
-    addBounds(parent, westX0, westX1, stepTopY - riserHeightM, stepTopY - 0.03, stepZ0, stepZ1, stringerMat);
-    addBounds(parent, westX0, westX1, stepTopY - 0.03, stepTopY, stepZ0 - 0.01, stepZ1, treadMat);
+    addBounds(
+      parent,
+      westX0 + 0.015,
+      westX1 - 0.015,
+      stepTopY - treadThick,
+      stepTopY,
+      stepZ0 - 0.01,
+      stepZ1 + 0.01,
+      treadMat,
+    );
   }
+  // Twin slim steel stringers under West flight
+  addSlopedStringer(westX0 + 0.18, zStart + 0.1, baseY + riserHeightM - 0.075, landingZ0 - 0.1, landingTopY - 0.075);
+  addSlopedStringer(westX1 - 0.18, zStart + 0.1, baseY + riserHeightM - 0.075, landingZ0 - 0.1, landingTopY - 0.075);
 
-  // Mid-landing at North end
-  const landingTopY = baseY + treadsPerFlight * riserHeightM;
-  addBounds(
-    parent,
-    westX0,
-    eastX1,
-    landingTopY - 0.16,
-    landingTopY - 0.03,
-    landingZ0,
-    zEnd,
-    stringerMat,
-  );
-  addBounds(
-    parent,
-    westX0,
-    eastX1,
-    landingTopY - 0.03,
-    landingTopY,
-    landingZ0,
-    zEnd,
-    treadMat,
-  );
+  // Mid-landing at North end: slim steel perimeter frame + floating oak deck
+  addBounds(parent, westX0, eastX1, landingTopY - 0.09, landingTopY - treadThick, landingZ0, landingZ0 + 0.05, steelStringerMat);
+  addBounds(parent, westX0, eastX1, landingTopY - 0.09, landingTopY - treadThick, zEnd - 0.05, zEnd, steelStringerMat);
+  addBounds(parent, westX0, westX0 + 0.05, landingTopY - 0.09, landingTopY - treadThick, landingZ0, zEnd, steelStringerMat);
+  addBounds(parent, eastX1 - 0.05, eastX1, landingTopY - 0.09, landingTopY - treadThick, landingZ0, zEnd, steelStringerMat);
+  addBounds(parent, westX0, eastX1, landingTopY - treadThick, landingTopY, landingZ0, zEnd, treadMat);
 
-  // East flight: treadsPerFlight steps rising from landingZ0 back toward zStart
-  // Plus final riser from last tread (at zStart) onto upper floor slab
+  // East flight: floating oak treads rising North -> South toward upper slab
   for (let i = 0; i < treadsPerFlight; i++) {
-    const stepIndex = treadsPerFlight + 1 + i; // 11..20 (or 10..18)
+    const stepIndex = treadsPerFlight + 1 + i;
     const stepTopY = baseY + stepIndex * riserHeightM;
     const stepZ1 = landingZ0 - i * treadDepthM;
     const stepZ0 = stepZ1 - treadDepthM;
-    addBounds(parent, eastX0, eastX1, stepTopY - riserHeightM, stepTopY - 0.03, stepZ0, stepZ1, stringerMat);
-    addBounds(parent, eastX0, eastX1, stepTopY - 0.03, stepTopY, stepZ0, stepZ1 + 0.01, treadMat);
+    addBounds(
+      parent,
+      eastX0 + 0.015,
+      eastX1 - 0.015,
+      stepTopY - treadThick,
+      stepTopY,
+      stepZ0 - 0.01,
+      stepZ1 + 0.01,
+      treadMat,
+    );
   }
+  addSlopedStringer(
+    eastX0 + 0.18,
+    landingZ0 - 0.1,
+    landingTopY + riserHeightM - 0.075,
+    zStart + 0.1,
+    baseY + spec.risers * riserHeightM - 0.075,
+  );
+  addSlopedStringer(
+    eastX1 - 0.18,
+    landingZ0 - 0.1,
+    landingTopY + riserHeightM - 0.075,
+    zStart + 0.1,
+    baseY + spec.risers * riserHeightM - 0.075,
+  );
 
-  // Sloped glass center railing + wood handrail along both flights
+  // 10mm glass balustrades + slim oak handrails
   const railH = 0.9;
   const glassThick = spec.railingGlassThicknessMm / 1000;
 
-  // Helper to place a sloped panel & handrail from (zA, yA) to (zB, yB)
   const addSlopedRailing = (xCenter: number, zA: number, yA: number, zB: number, yB: number) => {
     const dz = zB - zA;
     const dy = yB - yA;
@@ -332,7 +699,16 @@ function buildStairFlight(
     zStart,
     baseY + spec.risers * riserHeightM,
   );
-  // Turnaround glass cap at landing center
+  // Outer glass guardrail along East edge of East flight overlooking atrium garden
+  addSlopedRailing(
+    eastX1 - 0.01,
+    landingZ0,
+    landingTopY + riserHeightM,
+    zStart,
+    baseY + spec.risers * riserHeightM,
+  );
+
+  // Turnaround glass cap at mid-landing center
   addBounds(
     parent,
     gapMidX - glassThick / 2,
@@ -358,7 +734,7 @@ function buildStairFlight(
 }
 
 /**
- * Builds an arched concrete/stucco facade frame at Z = 0..0.22 for the T2 balcony.
+ * Builds the signature arched cream balcony portal at Z = 0.00..0.22 for T2 South facade.
  */
 function buildArchedBalconyPortal(
   parent: THREE.Object3D,
@@ -410,7 +786,7 @@ function buildArchedBalconyPortal(
   portal.receiveShadow = true;
   parent.add(portal);
 
-  // Subtle decorative arch trim ring on South face
+  // Decorative arch trim ring on South face
   const trimShape = new THREE.Shape();
   trimShape.absellipse(archCenterX, archSpringY, archRadiusX + 0.06, archRadiusY + 0.06, 0, Math.PI, false, 0);
   trimShape.absellipse(archCenterX, archSpringY, archRadiusX, archRadiusY, Math.PI, 0, true, 0);
@@ -426,7 +802,7 @@ function buildArchedBalconyPortal(
 }
 
 /**
- * Builds the complete architectural 3D house scene driven by HOUSE_SPEC.
+ * Builds the complete V2-A architectural 3D house scene driven directly by houseSpec.ts SSOT.
  */
 export function buildHouseScene(): HouseSceneParts {
   const rootGroup = new THREE.Group();
@@ -463,511 +839,285 @@ export function buildHouseScene(): HouseSceneParts {
     windGroup,
   );
 
-  // Architectural Material Palette (mapped from MATERIAL_PALETTE & houseSpec)
-  const matExteriorStucco = makeMat('#f1ece1', { roughness: 0.78 });
-  const matInteriorWall = makeMat('#ece5d8', { roughness: 0.76 });
-  const matWarmTrim = makeMat('#dfd5c3', { roughness: 0.65 });
-  const matSlabConcrete = makeMat('#9ca3af', { roughness: 0.88 });
-  const matSidewalk = makeMat('#94a3b8', { roughness: 0.9 });
-  const matPorchTile = makeMat('#8d99a6', { roughness: 0.82 });
-  const matMarbleFloor = makeMat('#b8bec5', { roughness: 0.35, metalness: 0.05 });
-  const matWoodFloor = makeMat('#c7c2b8', { roughness: 0.58 });
-  const matTerraceTile = makeMat('#a8a29e', { roughness: 0.75 });
-  const matWetTile = makeMat('#94a3b8', { roughness: 0.45 });
-  const matCourtyardGround = makeMat('#7f8a7d', { roughness: 0.92 });
-  const matOakTread = makeMat('#b48a60', { roughness: 0.52 });
-  const matStairStringer = makeMat('#e2dbd0', { roughness: 0.68 });
-  const matAluDark = makeMat('#27303f', { roughness: 0.38, metalness: 0.65 });
-  const matSunLouver = makeMat('#92623a', { roughness: 0.5, metalness: 0.2 });
-  const matGlassClear = makeMat('#bae6fd', {
-    roughness: 0.08,
-    metalness: 0.15,
-    transparent: true,
-    opacity: 0.3,
-    depthWrite: false,
-  });
-  const matGlassRailing = makeMat('#cbd5e1', {
-    roughness: 0.1,
-    metalness: 0.15,
-    transparent: true,
-    opacity: 0.34,
-    depthWrite: false,
-  });
-  const matPolycarbonate = makeMat('#e0f2fe', {
-    roughness: 0.25,
-    metalness: 0.05,
-    transparent: true,
-    opacity: 0.28,
-    depthWrite: false,
-  });
-  const matSolarCell = makeMat('#172554', { roughness: 0.22, metalness: 0.55 });
-  const matSolarFrame = makeMat('#cbd5e1', { roughness: 0.32, metalness: 0.75 });
-  const matNeighbor = makeMat('#cbd5e1', {
-    roughness: 0.85,
-    metalness: 0.05,
-    transparent: true,
-    opacity: 0.26,
-    depthWrite: false,
-  });
-  const matStreet = makeMat('#64748b', { roughness: 0.95 });
-  const matGroundBase = makeMat('#d6d3cd', { roughness: 0.95 });
+  const mats: SceneMaterials = {
+    exteriorStucco: makeMat('#f1ece1', { roughness: 0.78 }),
+    interiorWall: makeMat('#ece5d8', { roughness: 0.76 }),
+    warmTrim: makeMat('#dfd5c3', { roughness: 0.65 }),
+    slabConcrete: makeMat('#9ca3af', { roughness: 0.88 }),
+    sidewalk: makeMat('#94a3b8', { roughness: 0.9 }),
+    porchTile: makeMat('#8d99a6', { roughness: 0.82 }),
+    marbleFloor: makeMat('#b8bec5', { roughness: 0.35, metalness: 0.05 }),
+    woodFloor: makeMat('#c7c2b8', { roughness: 0.58 }),
+    terraceTile: makeMat('#a8a29e', { roughness: 0.75 }),
+    wetTile: makeMat('#94a3b8', { roughness: 0.45 }),
+    courtyardGround: makeMat('#7f8a7d', { roughness: 0.92 }),
+    oakTread: makeMat('#b48a60', { roughness: 0.52 }),
+    stairSteel: makeMat('#27303f', { roughness: 0.42, metalness: 0.65 }),
+    aluDark: makeMat('#27303f', { roughness: 0.38, metalness: 0.65 }),
+    sunLouver: makeMat('#92623a', { roughness: 0.5, metalness: 0.2 }),
+    breezeblock: makeMat('#e5dec9', { roughness: 0.78 }),
+    glassClear: makeMat('#bae6fd', {
+      roughness: 0.08,
+      metalness: 0.15,
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+    }),
+    glassRailing: makeMat('#cbd5e1', {
+      roughness: 0.1,
+      metalness: 0.15,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+    }),
+    polycarbonate: makeMat('#e0f2fe', {
+      roughness: 0.25,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+    }),
+    solarCell: makeMat('#172554', { roughness: 0.22, metalness: 0.55 }),
+    solarFrame: makeMat('#cbd5e1', { roughness: 0.32, metalness: 0.75 }),
+    neighbor: makeMat('#cbd5e1', {
+      roughness: 0.85,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.26,
+      depthWrite: false,
+    }),
+    street: makeMat('#64748b', { roughness: 0.95 }),
+    groundBase: makeMat('#d6d3cd', { roughness: 0.95 }),
+  };
 
   // ============================================================================
-  // 1. FLOOR 1 GROUP (Sidewalk -0.20, T1 Slab 0.00, Walls, Doors, T1->T2 Stair)
+  // 1. FLOOR 1 GROUP (Sidewalk -0.20, T1 Slab 0.00, SSOT Walls, Open-Riser Stair)
   // ============================================================================
   const yT1 = ELEVATIONS.t1.y; // 0.00
-  const hT1 = ELEVATIONS.t1.floorToFloorHeight ?? 3.6; // 3.60
 
   // Sidewalk & entry step (-0.20 .. 0.00)
-  addBounds(floor1Group, 0.0, 4.5, ELEVATIONS.sidewalk.y, -0.05, -2.2, 0.0, matSidewalk);
-  // Threshold step up from sidewalk to porch
-  addBounds(floor1Group, 0.2, 4.3, -0.1, 0.0, -0.35, 0.0, matPorchTile);
+  addBounds(floor1Group, 0.0, 4.5, ELEVATIONS.sidewalk.y, -0.05, -2.2, 0.0, mats.sidewalk);
+  addBounds(floor1Group, 0.2, 4.3, -0.1, 0.0, -0.35, 0.0, mats.porchTile);
 
-  // T1 structural slab base & zone finishes
-  addBounds(floor1Group, 0.0, 4.5, -0.2, -0.03, 0.0, 16.0, matSlabConcrete);
-  // Porch finish (Z = 0.00..1.50)
-  addBounds(floor1Group, 0.2, 4.3, -0.03, yT1, 0.0, 1.5, matPorchTile);
-  // Living + Dining + Stair Core + Kitchen marble floor (Z = 1.50..14.50)
-  addBounds(floor1Group, 0.2, 4.3, -0.03, yT1, 1.5, 14.5, matMarbleFloor);
-  // Rear courtyard (X = 0.20..2.70, Z = 14.50..15.80)
-  addBounds(floor1Group, 0.2, 2.7, -0.04, yT1 - 0.02, 14.5, 15.8, matCourtyardGround);
-  // Rear WC floor (X = 2.70..4.30, Z = 14.50..15.80)
-  addBounds(floor1Group, 2.7, 4.3, -0.03, yT1, 14.5, 15.8, matWetTile);
+  // T1 structural slab base & non-overlapping zone finishes (inset 2 cm on X/Z to prevent coplanar Z-fighting)
+  addBounds(floor1Group, 0.02, 4.48, -0.2, -0.03, 0.02, 15.98, mats.slabConcrete);
+  addBounds(floor1Group, 0.2, 4.3, -0.03, yT1, 0.0, 1.54, mats.porchTile);
+  addBounds(floor1Group, 0.2, 4.3, -0.03, yT1, 1.54, 14.5, mats.marbleFloor);
+  addBounds(floor1Group, 0.2, 2.7, -0.03, yT1 - 0.01, 14.5, 15.8, mats.courtyardGround);
+  addBounds(floor1Group, 2.7, 4.3, -0.03, yT1, 14.5, 15.8, mats.wetTile);
 
-  // T1 Exterior Walls: West (0.00..0.20), East (4.30..4.50), Rear (Z=15.80..16.00)
-  addBounds(floor1Group, 0.0, 0.2, yT1, yT1 + hT1, 0.0, 16.0, matExteriorStucco);
-  addBounds(floor1Group, 4.3, 4.5, yT1, yT1 + hT1, 0.0, 16.0, matExteriorStucco);
-  addBounds(floor1Group, 0.2, 4.3, yT1, yT1 + hT1, 15.8, 16.0, matExteriorStucco);
-
-  // T1 South Storefront Entrance (Z = 1.46..1.54): wide 4-panel glass sliding entrance + transom
-  addWallXWithOpening(
-    floor1Group,
-    0.2,
-    4.3,
-    1.45,
-    1.56,
-    yT1,
-    hT1,
-    0.3,
-    4.2,
-    0.0,
-    2.85,
-    matExteriorStucco,
-    matAluDark,
-    matGlassClear,
-  );
-  // Storefront mullions
-  for (const mx of [1.55, 2.95]) {
-    addBounds(floor1Group, mx - 0.02, mx + 0.02, yT1, yT1 + 2.85, 1.48, 1.53, matAluDark);
+  // Extrude all T1 walls & openings directly from WALL_SEGMENTS / DOOR_OPENINGS / WINDOW_OPENINGS
+  for (const wall of WALL_SEGMENTS) {
+    if (wall.floor === 'T1') {
+      buildWallFromSpec(floor1Group, wall, DOOR_OPENINGS, WINDOW_OPENINGS, mats);
+    }
   }
 
-  // T1 Kitchen-to-Rear-Courtyard glazed slider (Z = 14.44..14.50, X = 0.20..2.70)
-  addWallXWithOpening(
-    floor1Group,
-    0.2,
-    2.7,
-    14.42,
-    14.5,
-    yT1,
-    hT1,
-    0.35,
-    2.55,
-    0.0,
-    2.55,
-    matInteriorWall,
-    matAluDark,
-    matGlassClear,
-  );
-  addBounds(floor1Group, 1.43, 1.47, yT1, yT1 + 2.55, 14.44, 14.49, matAluDark);
-
-  // T1 Rear WC partitions (CR-02: door opens West into rear courtyard, NOT into kitchen!)
-  addBounds(floor1Group, 2.7, 4.3, yT1, yT1 + 3.1, 14.5, 14.61, matInteriorWall); // w-t1-wc-south
-  addWallZWithOpening(
-    floor1Group,
-    2.7,
-    2.81,
-    14.61,
-    15.8,
-    yT1,
-    3.1,
-    14.85,
-    15.6,
-    0.0,
-    2.1,
-    matInteriorWall,
-    matWarmTrim,
-  ); // w-t1-wc-west
-
-  // T1 -> T2 Stair (21 steps, 10mm glass railing + slim wood handrail)
+  // T1 -> T2 Open-Riser Floating Oak Stair on Slim Dark-Steel Stringers (21 risers, Bay 2 Z=5.20..8.60)
   buildStairFlight(
     floor1Group,
     STAIRS.t1ToT2,
     yT1,
-    matOakTread,
-    matStairStringer,
-    matGlassRailing,
-    matOakTread,
+    mats.oakTread,
+    mats.stairSteel,
+    mats.glassRailing,
+    mats.oakTread,
   );
 
   // ============================================================================
-  // 2. FLOOR 2 GROUP (T2 Slab +3.60, Arched Balcony, Louvers, Walls, T2->T3 Stair)
+  // 2. FLOOR 2 GROUP (T2 Slab +3.60 minus SLAB_CUTOUTS, Portal, Louvers, SSOT Walls)
   // ============================================================================
   const yT2 = ELEVATIONS.t2.y; // 3.60
   const hT2 = ELEVATIONS.t2.floorToFloorHeight ?? 3.4; // 3.40
   const slabT2 = 0.16;
 
-  // T2 Slab split cleanly around stairwell/skylight void (X=0.20..2.05, Z=8.10..11.50)
-  // Bay 1..2 South slab (X=0.00..4.50, Z=0.00..8.10)
-  addBounds(floor2Group, 0.0, 4.5, yT2 - slabT2, yT2 - 0.02, 0.0, 8.1, matSlabConcrete);
-  // Balcony tile (Z=0.00..1.20)
-  addBounds(floor2Group, 0.2, 4.3, yT2 - 0.02, yT2, 0.0, 1.2, matTerraceTile);
-  // Master + PN2 + East corridor wood floor (Z=1.20..8.10)
-  addBounds(floor2Group, 0.2, 4.3, yT2 - 0.02, yT2, 1.2, 8.1, matWoodFloor);
-  // Master WC wet tile
-  addBounds(floor2Group, 2.46, 4.3, yT2 - 0.02, yT2 + 0.005, 2.0, 4.0, matWetTile);
+  // T2 structural slab: full 4.50 x 16.00 minus SLAB_CUTOUTS for T2 floor (zero overlaps)
+  const t2CutoutRects: Rect2D[] = SLAB_CUTOUTS.filter(
+    (c) => c.floor === 'T2' && c.level === 'floor',
+  ).map((c) => ({ x0: c.x, x1: c.x + c.w, z0: c.z, z1: c.z + c.d }));
 
-  // Bay 3 East slab beside stairwell (X=2.05..4.50, Z=8.10..11.50)
-  addBounds(floor2Group, 2.05, 4.5, yT2 - slabT2, yT2 - 0.02, 8.1, 11.5, matSlabConcrete);
-  addBounds(floor2Group, 2.05, 3.15, yT2 - 0.02, yT2, 8.1, 11.5, matWoodFloor);
-  addBounds(floor2Group, 3.15, 4.3, yT2 - 0.02, yT2, 8.1, 11.5, matWetTile);
+  for (const r of subtractRects({ x0: 0.02, x1: 4.48, z0: 0.02, z1: 15.98 }, t2CutoutRects)) {
+    addBounds(floor2Group, r.x0, r.x1, yT2 - slabT2, yT2 - 0.02, r.z0, r.z1, mats.slabConcrete);
+  }
 
-  // Bay 4..5 North slab (X=0.00..4.50, Z=11.50..16.00)
-  addBounds(floor2Group, 0.0, 4.5, yT2 - slabT2, yT2 - 0.02, 11.5, 16.0, matSlabConcrete);
-  addBounds(floor2Group, 0.2, 4.3, yT2 - 0.02, yT2, 11.5, 14.5, matWoodFloor);
-  addBounds(floor2Group, 0.2, 4.3, yT2 - 0.02, yT2, 14.5, 16.0, matTerraceTile);
+  // T2 non-overlapping floor finishes
+  addBounds(floor2Group, 0.2, 4.3, yT2 - 0.02, yT2, 0.02, 0.99, mats.terraceTile); // Balcony
+  addBounds(floor2Group, 0.2, 2.84, yT2 - 0.02, yT2, 0.99, 5.09, mats.woodFloor); // Master West
+  addBounds(floor2Group, 2.84, 4.3, yT2 - 0.02, yT2, 0.99, 3.24, mats.woodFloor); // Master East South
+  addBounds(floor2Group, 2.84, 4.3, yT2 - 0.02, yT2, 3.24, 5.09, mats.wetTile); // Master En-suite WC
+  addBounds(floor2Group, 2.05, 3.04, yT2 - 0.02, yT2, 5.09, 8.6, mats.woodFloor); // Bay 2 Center Landing
+  addBounds(floor2Group, 3.04, 4.3, yT2 - 0.02, yT2, 5.09, 7.56, mats.wetTile); // Common WC + Dry Lavabo
+  addBounds(floor2Group, 3.04, 4.3, yT2 - 0.02, yT2, 7.56, 8.6, mats.woodFloor); // East Corridor Turn
+  addBounds(floor2Group, 0.2, 4.3, yT2 - 0.02, yT2, 8.6, 14.39, mats.woodFloor); // PN2 + Corridor + PN3
+  addBounds(floor2Group, 2.3, 4.3, yT2 - 0.02, yT2, 14.39, 15.88, mats.terraceTile); // Bay 5 East Loggia (West 0.20..2.30 is OPEN TO SKY!)
 
-  // T2 Exterior West & East Walls (X=0..0.20, X=4.30..4.50, Z=0..16.00)
-  addBounds(floor2Group, 0.0, 0.2, yT2, yT2 + hT2, 0.0, 16.0, matExteriorStucco);
-  addBounds(floor2Group, 4.3, 4.5, yT2, yT2 + hT2, 0.0, 16.0, matExteriorStucco);
+  // Signature T2 Arched Front Balcony Portal (Z = 0.00..0.22)
+  buildArchedBalconyPortal(floor2Group, yT2, hT2, mats.exteriorStucco, mats.warmTrim);
 
-  // Signature T2 Arched Front Balcony Portal (Z=0.00..0.22)
-  buildArchedBalconyPortal(floor2Group, yT2, hT2, matExteriorStucco, matWarmTrim);
-
-  // T2 Front Balcony Glass Railing
-  addBounds(floor2Group, 0.24, 4.26, yT2, yT2 + 1.0, 0.16, 0.18, matGlassRailing, false, false);
-  addBounds(floor2Group, 0.24, 4.26, yT2 + 1.0, yT2 + 1.04, 0.14, 0.2, matAluDark);
-
-  // West-South Vertical Wood/Alu Sun Louvers on Balcony (X=0.34..1.72, blocking afternoon sun)
+  // SW Vertical Wood/Alu Sun Louvers on T2 Balcony (X = 0.38..1.66)
   const louverCount = 9;
   for (let i = 0; i < louverCount; i++) {
     const lx = 0.38 + i * 0.16;
-    // Follow the arch curve height cleanly at lx
     const dx = lx - 2.25;
     const archTopAtX = 2.05 + 1.02 * Math.sqrt(Math.max(0.05, 1 - (dx / 1.97) ** 2));
     const louverH = Math.max(0.6, archTopAtX - 0.15);
-    const louver = new THREE.Mesh(new THREE.BoxGeometry(0.04, louverH, 0.15), matSunLouver);
-    louver.position.set(lx, yT2 + louverH / 2 + 0.05, 0.13);
-    louver.rotation.y = 0.28; // Angled toward West-South to intercept late afternoon rays
+    const louver = new THREE.Mesh(new THREE.BoxGeometry(0.04, louverH, 0.12), mats.sunLouver);
+    louver.position.set(lx, yT2 + louverH / 2 + 0.05, 0.15);
+    louver.rotation.y = 0.28;
     louver.castShadow = true;
     louver.receiveShadow = true;
     floor2Group.add(louver);
   }
 
-  // T2 Master Bedroom South Facade (Z = 1.20)
-  addWallXWithOpening(
-    floor2Group,
-    0.2,
-    4.3,
-    1.15,
-    1.26,
-    yT2,
-    hT2,
-    0.45,
-    3.95,
-    0.0,
-    2.55,
-    matExteriorStucco,
-    matAluDark,
-    matGlassClear,
-  );
-  addBounds(floor2Group, 1.85, 1.89, yT2, yT2 + 2.55, 1.17, 1.23, matAluDark);
+  // Extrude all T2 walls, parapets, breezeblock wall & openings from SSOT
+  for (const wall of WALL_SEGMENTS) {
+    if (wall.floor === 'T2') {
+      buildWallFromSpec(floor2Group, wall, DOOR_OPENINGS, WINDOW_OPENINGS, mats);
+    }
+  }
 
-  // T2 Master En-Suite WC partitions (Z = 2.00..4.05, X = 2.35..4.30)
-  addBounds(floor2Group, 2.35, 2.46, yT2, yT2 + hT2, 2.0, 4.05, matInteriorWall); // w-t2-master-wc-west
-  addBounds(floor2Group, 2.46, 4.3, yT2, yT2 + hT2, 2.0, 2.11, matInteriorWall); // w-t2-master-wc-south
-  addWallXWithOpening(
-    floor2Group,
-    2.46,
-    4.3,
-    3.94,
-    4.05,
-    yT2,
-    hT2,
-    2.65,
-    3.4,
-    0.0,
-    2.1,
-    matInteriorWall,
-    matWarmTrim,
-  ); // w-t2-master-wc-north
+  // T2 Stairwell glass guardrail along X = 2.05 (leaving Z = 5.20..6.05 open for stair step-off)
+  addBounds(floor2Group, 2.03, 2.05, yT2, yT2 + 0.92, 6.05, 8.6, mats.glassRailing, false, false);
+  addBounds(floor2Group, 2.01, 2.07, yT2 + 0.92, yT2 + 0.96, 6.05, 8.6, mats.oakTread);
 
-  // T2 Bay 1-2 partition (Z = 5.10, X = 0.20..3.30, leaving East corridor X = 3.30..4.30 OPEN!)
-  addBounds(floor2Group, 0.2, 3.3, yT2, yT2 + hT2, 5.1, 5.21, matInteriorWall);
-  // T2 PN2 <-> East Corridor partition (X = 3.19..3.30, Z = 5.21..7.99)
-  addBounds(floor2Group, 3.19, 3.3, yT2, yT2 + hT2, 5.21, 7.99, matInteriorWall);
+  // Juliet safety guardrail on PN3 slider half overlooking Bay 5 void (X = 1.35..2.25, Z = 14.51)
+  addBounds(floor2Group, 1.35, 2.25, yT2, yT2 + 1.01, 14.51, 14.53, mats.glassRailing, false, false);
+  addBounds(floor2Group, 1.35, 2.25, yT2 + 1.01, yT2 + 1.05, 14.5, 14.54, mats.aluDark);
 
-  // T2 Bay 2-3 partition (Z = 7.99..8.10, X = 0.20..3.30): PN2 skylight window + door to landing
-  // Window X = 0.45..1.85, Door X = 2.15..2.95
-  addBounds(floor2Group, 0.2, 0.45, yT2, yT2 + hT2, 7.99, 8.1, matInteriorWall);
-  addBounds(floor2Group, 0.45, 1.85, yT2, yT2 + 0.9, 7.99, 8.1, matInteriorWall);
-  addBounds(floor2Group, 0.45, 1.85, yT2 + 2.35, yT2 + hT2, 7.99, 8.1, matInteriorWall);
-  addBounds(floor2Group, 0.45, 1.85, yT2 + 0.9, yT2 + 2.35, 8.03, 8.06, matGlassClear, false, false);
-  addBounds(floor2Group, 1.85, 2.15, yT2, yT2 + hT2, 7.99, 8.1, matInteriorWall);
-  addBounds(floor2Group, 2.15, 2.95, yT2 + 2.15, yT2 + hT2, 7.99, 8.1, matInteriorWall);
-  addBounds(floor2Group, 2.95, 3.3, yT2, yT2 + hT2, 7.99, 8.1, matInteriorWall);
-
-  // T2 Core East WC partition (X = 3.04..3.15, Z = 9.10..11.45):
-  // Open to landing at Z = 9.10..9.75 (dry lavabo alcove), enclosed WC door at Z = 10.05..10.80
-  addBounds(floor2Group, 3.04, 3.15, yT2 + 2.4, yT2 + hT2, 9.1, 9.75, matInteriorWall); // header over dry lavabo
-  addWallZWithOpening(
-    floor2Group,
-    3.04,
-    3.15,
-    9.75,
-    11.45,
-    yT2,
-    hT2,
-    10.05,
-    10.8,
-    0.0,
-    2.1,
-    matInteriorWall,
-    matWarmTrim,
-  );
-  // T2 Dry Lavabo <-> Enclosed WC divider (Z = 9.75..9.86, X = 3.15..4.30)
-  addBounds(floor2Group, 3.15, 4.3, yT2, yT2 + hT2, 9.75, 9.86, matInteriorWall);
-
-  // T2 Bay 3-4 partition (Z = 11.39..11.50, X = 0.20..4.30): PN3 door at X = 2.15..3.00
-  addWallXWithOpening(
-    floor2Group,
-    0.2,
-    4.3,
-    11.39,
-    11.5,
-    yT2,
-    hT2,
-    2.15,
-    3.0,
-    0.0,
-    2.15,
-    matInteriorWall,
-    matWarmTrim,
-  );
-
-  // T2 Bay 4-5 partition (Z = 14.39..14.50, X = 0.20..4.30): PN3 glass sliding door to rear loggia
-  addWallXWithOpening(
-    floor2Group,
-    0.2,
-    4.3,
-    14.39,
-    14.5,
-    yT2,
-    hT2,
-    0.55,
-    3.75,
-    0.0,
-    2.45,
-    matExteriorStucco,
-    matAluDark,
-    matGlassClear,
-  );
-  addBounds(floor2Group, 2.13, 2.17, yT2, yT2 + 2.45, 14.42, 14.47, matAluDark);
-
-  // T2 Rear Loggia parapet + glass railing (Z = 15.88..16.00)
-  addBounds(floor2Group, 0.2, 4.3, yT2, yT2 + 0.45, 15.84, 16.0, matExteriorStucco);
-  addBounds(floor2Group, 0.2, 4.3, yT2 + 0.45, yT2 + 1.05, 15.9, 15.92, matGlassRailing, false, false);
-  addBounds(floor2Group, 0.2, 4.3, yT2 + 1.05, yT2 + 1.09, 15.88, 15.94, matAluDark);
-
-  // T2 Stairwell open-side guardrail along X = 2.05 (leaving Z = 8.10..8.95 open for stair step-off)
-  addBounds(floor2Group, 2.03, 2.05, yT2, yT2 + 0.92, 8.95, 11.45, matGlassRailing, false, false);
-  addBounds(floor2Group, 2.01, 2.07, yT2 + 0.92, yT2 + 0.96, 8.95, 11.45, matOakTread);
-
-  // T2 -> T3 Stair (19 steps)
+  // T2 -> T3 Open-Riser Floating Stair (19 risers, Bay 2 Z=5.20..8.60)
   buildStairFlight(
     floor2Group,
     STAIRS.t2ToT3,
     yT2,
-    matOakTread,
-    matStairStringer,
-    matGlassRailing,
-    matOakTread,
+    mats.oakTread,
+    mats.stairSteel,
+    mats.glassRailing,
+    mats.oakTread,
   );
 
   // ============================================================================
-  // 3. FLOOR 3 GROUP (T3/Tum Slab +7.00, Terrace + Pergola, Worship, Laundry)
+  // 3. FLOOR 3 GROUP (T3/Tum Slab +7.00, Pergola, SSOT Walls, Open Bay 5 Shaft)
   // ============================================================================
   const yT3 = ELEVATIONS.t3.y; // 7.00
-  const hT3 = ELEVATIONS.t3.floorToFloorHeight ?? 3.0; // 3.00
   const slabT3 = 0.16;
 
-  // T3 Slab with stairwell/skylight void (X=0.20..2.05, Z=8.10..11.50) and NO slab in Bay 5 (Z=14.50..16.00)
-  addBounds(floor3Group, 0.0, 4.5, yT3 - slabT3, yT3 - 0.02, 0.0, 8.1, matSlabConcrete);
-  addBounds(floor3Group, 0.2, 4.3, yT3 - 0.02, yT3, 0.0, 5.1, matTerraceTile); // Front terrace
-  addBounds(floor3Group, 0.2, 4.3, yT3 - 0.02, yT3, 5.1, 8.1, matWoodFloor); // Worship + corridor
+  // T3 structural slab covers Z = 0.00..14.50 (Bay 5 Z = 14.50..16.00 is completely unroofed vertical shaft)
+  // Cut out stairwell (X=0.20..2.05, Z=5.20..8.60) and skylight lightwell extension (X=2.05..2.65, Z=5.80..8.00)
+  const t3CutoutRects: Rect2D[] = [
+    ...SLAB_CUTOUTS.filter((c) => c.floor === 'T3' && c.level === 'floor').map((c) => ({
+      x0: c.x,
+      x1: c.x + c.w,
+      z0: c.z,
+      z1: c.z + c.d,
+    })),
+    { x0: 2.05, x1: SKYLIGHT.xEnd, z0: SKYLIGHT.zStart, z1: SKYLIGHT.zEnd },
+  ];
 
-  addBounds(floor3Group, 2.05, 4.5, yT3 - slabT3, yT3 - 0.02, 8.1, 11.5, matSlabConcrete);
-  addBounds(floor3Group, 2.05, 4.3, yT3 - 0.02, yT3, 8.1, 11.5, matWoodFloor); // Tum hall
+  for (const r of subtractRects({ x0: 0.02, x1: 4.48, z0: 0.22, z1: 14.48 }, t3CutoutRects)) {
+    addBounds(floor3Group, r.x0, r.x1, yT3 - slabT3, yT3 - 0.02, r.z0, r.z1, mats.slabConcrete);
+  }
 
-  addBounds(floor3Group, 0.0, 4.5, yT3 - slabT3, yT3 - 0.02, 11.5, 14.5, matSlabConcrete);
-  addBounds(floor3Group, 0.2, 4.3, yT3 - 0.02, yT3, 11.5, 14.5, matTerraceTile); // Laundry terrace
+  // T3 non-overlapping floor finishes
+  addBounds(floor3Group, 0.2, 4.3, yT3 - 0.02, yT3, 0.22, 5.09, mats.terraceTile); // Bay 1 Front Terrace
+  addBounds(floor3Group, 2.05, 4.3, yT3 - 0.02, yT3, 5.09, SKYLIGHT.zStart, mats.woodFloor); // Tum Hall South
+  addBounds(floor3Group, SKYLIGHT.xEnd, 4.3, yT3 - 0.02, yT3, SKYLIGHT.zStart, SKYLIGHT.zEnd, mats.woodFloor); // Tum Hall East
+  addBounds(floor3Group, 2.05, 4.3, yT3 - 0.02, yT3, SKYLIGHT.zEnd, 8.49, mats.woodFloor); // Tum Hall North
+  addBounds(floor3Group, 0.2, 4.3, yT3 - 0.02, yT3, 8.49, 11.39, mats.woodFloor); // Worship + East Corridor
+  addBounds(floor3Group, 0.2, 4.3, yT3 - 0.02, yT3, 11.39, 14.4, mats.terraceTile); // Laundry Terrace
 
-  // T3 Front Terrace parapet & glass railing (Z = 0.00..0.20)
-  addBounds(floor3Group, 0.0, 4.5, yT3, yT3 + 0.38, 0.0, 0.2, matExteriorStucco);
-  addBounds(floor3Group, 0.2, 4.3, yT3 + 0.38, yT3 + 1.05, 0.08, 0.1, matGlassRailing, false, false);
-  addBounds(floor3Group, 0.2, 4.3, yT3 + 1.05, yT3 + 1.09, 0.06, 0.12, matAluDark);
-
-  // T3 West & East walls:
-  // Terrace zone (Z=0.00..5.10): 1.05m parapet walls
-  addBounds(floor3Group, 0.0, 0.2, yT3, yT3 + 1.05, 0.2, 5.1, matExteriorStucco);
-  addBounds(floor3Group, 4.3, 4.5, yT3, yT3 + 1.05, 0.2, 5.1, matExteriorStucco);
-  // Worship + Stair core zone (Z=5.10..11.50): full 3.00m walls
-  addBounds(floor3Group, 0.0, 0.2, yT3, yT3 + hT3, 5.1, 11.5, matExteriorStucco);
-  addBounds(floor3Group, 4.3, 4.5, yT3, yT3 + hT3, 5.1, 11.5, matExteriorStucco);
-  // Laundry zone (Z=11.50..14.50): 2.65m side walls supporting translucent laundry canopy
-  addBounds(floor3Group, 0.0, 0.2, yT3, yT3 + 2.65, 11.5, 14.5, matExteriorStucco);
-  addBounds(floor3Group, 4.3, 4.5, yT3, yT3 + 2.65, 11.5, 14.5, matExteriorStucco);
-
-  // T3 Terrace Wooden/Steel Pergola (Z = 0.45..4.85, Y = yT3 + 2.68)
+  // T3 Front Terrace Rooftop Pergola matching BAYS[0] (Z = 0.45..5.05, Y = +9.68)
   const pergY = yT3 + 2.68;
-  for (const px of [0.18, 4.24]) {
+  for (const px of [0.22, 4.2]) {
     for (const pz of [0.55, 4.85]) {
-      addBounds(floor3Group, px, px + 0.08, yT3 + 1.05, pergY, pz, pz + 0.08, matAluDark);
+      addBounds(floor3Group, px, px + 0.08, yT3, pergY, pz, pz + 0.08, mats.aluDark);
     }
-    addBounds(floor3Group, px, px + 0.08, pergY, pergY + 0.12, 0.45, 5.05, matAluDark);
+    addBounds(floor3Group, px, px + 0.08, pergY, pergY + 0.12, 0.45, 5.05, mats.aluDark);
   }
   const slatCount = 11;
   for (let i = 0; i < slatCount; i++) {
     const sz = 0.65 + i * 0.4;
-    addBounds(floor3Group, 0.16, 4.34, pergY + 0.12, pergY + 0.22, sz, sz + 0.07, matSunLouver);
+    addBounds(floor3Group, 0.2, 4.3, pergY + 0.12, pergY + 0.22, sz, sz + 0.07, mats.sunLouver);
   }
 
-  // T3 Worship Room partitions (Bay 2: Z = 5.10..8.10, X = 0.20..3.30; East corridor X = 3.30..4.30 OPEN)
-  addWallXWithOpening(
-    floor3Group,
-    0.2,
-    3.3,
-    5.1,
-    5.21,
-    yT3,
-    hT3,
-    0.85,
-    2.55,
-    0.15,
-    2.35,
-    matExteriorStucco,
-    matSunLouver,
-    matGlassClear,
-  ); // w-t3-bay1-2
-  addWallZWithOpening(
-    floor3Group,
-    3.19,
-    3.3,
-    5.21,
-    7.99,
-    yT3,
-    hT3,
-    5.55,
-    6.45,
-    0.0,
-    2.15,
-    matInteriorWall,
-    matSunLouver,
-  ); // w-t3-worship-corridor (door from East corridor so altar stays backed against solid North wall)
-  addBounds(floor3Group, 0.2, 3.3, yT3, yT3 + hT3, 7.99, 8.1, matInteriorWall); // w-t3-bay2-3
-
-  // T3 Stairwell guardrail along X = 2.05
-  addBounds(floor3Group, 2.03, 2.05, yT3, yT3 + 0.92, 8.95, 11.45, matGlassRailing, false, false);
-  addBounds(floor3Group, 2.01, 2.07, yT3 + 0.92, yT3 + 0.96, 8.95, 11.45, matOakTread);
-
-  // T3 Tum Hall <-> Covered Laundry glazed wall (Z = 11.45..11.55)
-  addWallXWithOpening(
-    floor3Group,
-    0.2,
-    4.3,
-    11.45,
-    11.55,
-    yT3,
-    hT3,
-    2.15,
-    3.45,
-    0.0,
-    2.25,
-    matExteriorStucco,
-    matAluDark,
-    matGlassClear,
-  );
-
-  // T3 Rear Laundry parapet overlooking open vertical shaft (Z = 14.38..14.50)
-  addBounds(floor3Group, 0.2, 4.3, yT3, yT3 + 0.95, 14.38, 14.5, matExteriorStucco);
-  // Laundry translucent canopy roof & steel rafters (Z = 11.50..14.50, Y ≈ 9.68)
-  for (const rx of [0.22, 1.55, 2.9, 4.22]) {
-    addBounds(floor3Group, rx, rx + 0.06, yT3 + 2.65, yT3 + 2.74, 11.5, 14.55, matAluDark);
-  }
-  addBounds(
-    floor3Group,
-    0.15,
-    4.35,
-    yT3 + 2.74,
-    yT3 + 2.78,
-    11.5,
-    14.55,
-    matPolycarbonate,
-    false,
-    true,
-  );
-
-  // ============================================================================
-  // 4. ROOF GROUP (Tum Roof Slab +10.00, Raised Skylight +10.35, 12° Solar PV)
-  // ============================================================================
-  const yRoof = ELEVATIONS.tumRoof.y; // 10.00
-  const roofThick = 0.18;
-
-  // Tum Roof Slab covering Bay 2 & Bay 3 (Z = 5.10..11.50) with SKYLIGHT cutout (X=0.65..2.05, Z=8.50..10.50)
-  // South section (Z = 5.10..8.50)
-  addBounds(roofGroup, 0.0, 4.5, yRoof - roofThick, yRoof, 5.1, 8.5, matExteriorStucco);
-  // North section (Z = 10.50..11.50)
-  addBounds(roofGroup, 0.0, 4.5, yRoof - roofThick, yRoof, 10.5, 11.5, matExteriorStucco);
-  // West strip beside skylight (X = 0.00..0.65, Z = 8.50..10.50)
-  addBounds(roofGroup, 0.0, SKYLIGHT.xStart, yRoof - roofThick, yRoof, SKYLIGHT.zStart, SKYLIGHT.zEnd, matExteriorStucco);
-  // East strip beside skylight (X = 2.05..4.50, Z = 8.50..10.50)
-  addBounds(roofGroup, SKYLIGHT.xEnd, 4.5, yRoof - roofThick, yRoof, SKYLIGHT.zStart, SKYLIGHT.zEnd, matExteriorStucco);
-
-  // Low roof perimeter parapets
-  addBounds(roofGroup, 0.0, 4.5, yRoof, yRoof + 0.22, 5.1, 5.26, matExteriorStucco);
-  addBounds(roofGroup, 0.0, 4.5, yRoof, yRoof + 0.22, 11.34, 11.5, matExteriorStucco);
-  addBounds(roofGroup, 0.0, 0.16, yRoof, yRoof + 0.22, 5.26, 11.34, matExteriorStucco);
-  addBounds(roofGroup, 4.34, 4.5, yRoof, yRoof + 0.22, 5.26, 11.34, matExteriorStucco);
-
-  // Raised Skylight Curb (+0.35m -> Y = 10.00..10.35) + Hot-air exhaust louvers + UV Glass
-  const skX0 = SKYLIGHT.xStart;
-  const skX1 = SKYLIGHT.xEnd;
-  const skZ0 = SKYLIGHT.zStart;
-  const skZ1 = SKYLIGHT.zEnd;
-  const curbLowerH = 0.18;
-  const curbTopY = yRoof + SKYLIGHT.curbHeightM; // 10.35
-
-  // Lower solid waterproof concrete curb
-  addBounds(roofGroup, skX0 - 0.1, skX1 + 0.1, yRoof, yRoof + curbLowerH, skZ0 - 0.1, skZ0, matExteriorStucco);
-  addBounds(roofGroup, skX0 - 0.1, skX1 + 0.1, yRoof, yRoof + curbLowerH, skZ1, skZ1 + 0.1, matExteriorStucco);
-  addBounds(roofGroup, skX0 - 0.1, skX0, yRoof, yRoof + curbLowerH, skZ0, skZ1, matExteriorStucco);
-  addBounds(roofGroup, skX1, skX1 + 0.1, yRoof, yRoof + curbLowerH, skZ0, skZ1, matExteriorStucco);
-
-  // Corner posts up to 10.35 + Hot-air exhaust louver blades between 10.18 and 10.33
-  for (const cx of [skX0 - 0.09, skX1 + 0.01]) {
-    for (const cz of [skZ0 - 0.09, skZ1 + 0.01]) {
-      addBounds(roofGroup, cx, cx + 0.08, yRoof + curbLowerH, curbTopY, cz, cz + 0.08, matAluDark);
+  // Extrude all T3 walls, parapets & openings from SSOT
+  for (const wall of WALL_SEGMENTS) {
+    if (wall.floor === 'T3') {
+      buildWallFromSpec(floor3Group, wall, DOOR_OPENINGS, WINDOW_OPENINGS, mats);
     }
   }
-  for (const ly of [yRoof + 0.21, yRoof + 0.26, yRoof + 0.31]) {
-    // East & West exhaust louvers
-    addBounds(roofGroup, skX0 - 0.06, skX0 - 0.02, ly, ly + 0.02, skZ0, skZ1, matAluDark);
-    addBounds(roofGroup, skX1 + 0.02, skX1 + 0.06, ly, ly + 0.02, skZ0, skZ1, matAluDark);
-    // North & South exhaust louvers
-    addBounds(roofGroup, skX0, skX1, ly, ly + 0.02, skZ0 - 0.06, skZ0 - 0.02, matAluDark);
-    addBounds(roofGroup, skX0, skX1, ly, ly + 0.02, skZ1 + 0.02, skZ1 + 0.06, matAluDark);
+
+  // T3 Skylight/Stairwell glass guardrail along X = 2.65 & return at Z = 8.00
+  addBounds(floor3Group, SKYLIGHT.xEnd - 0.02, SKYLIGHT.xEnd, yT3, yT3 + 0.92, SKYLIGHT.zStart, SKYLIGHT.zEnd, mats.glassRailing, false, false);
+  addBounds(floor3Group, SKYLIGHT.xEnd - 0.04, SKYLIGHT.xEnd + 0.02, yT3 + 0.92, yT3 + 0.96, SKYLIGHT.zStart, SKYLIGHT.zEnd, mats.oakTread);
+  addBounds(floor3Group, 2.05, SKYLIGHT.xEnd, yT3, yT3 + 0.92, SKYLIGHT.zStart - 0.02, SKYLIGHT.zStart, mats.glassRailing, false, false);
+  addBounds(floor3Group, 2.05, SKYLIGHT.xEnd, yT3 + 0.92, yT3 + 0.96, SKYLIGHT.zStart - 0.03, SKYLIGHT.zStart + 0.03, mats.oakTread);
+  addBounds(floor3Group, 2.05, SKYLIGHT.xEnd, yT3, yT3 + 0.92, SKYLIGHT.zEnd, SKYLIGHT.zEnd + 0.02, mats.glassRailing, false, false);
+  addBounds(floor3Group, 2.05, SKYLIGHT.xEnd, yT3 + 0.92, yT3 + 0.96, SKYLIGHT.zEnd - 0.03, SKYLIGHT.zEnd + 0.03, mats.oakTread);
+
+  // Elevated +10.00 m compact technical water-tank pad (X=2.50..4.30, Z=12.80..14.50) in floor3Group
+  // so t3-water-tank stays grounded in floor-3 while the Laundry below remains open & visible.
+  const yRoof = ELEVATIONS.tumRoof.y; // 10.00
+  const roofThick = 0.18;
+  const tankPadBottomY = yRoof - roofThick; // 9.82
+  addBounds(floor3Group, 2.5, 4.3, tankPadBottomY, yRoof, 12.8, 14.5, mats.exteriorStucco);
+  addBounds(floor3Group, 2.5, 2.6, yT3, tankPadBottomY - 0.12, 12.82, 12.92, mats.aluDark);
+  addBounds(floor3Group, 2.5, 2.6, yT3, tankPadBottomY - 0.12, 14.28, 14.38, mats.aluDark);
+  addBounds(floor3Group, 2.5, 2.6, tankPadBottomY - 0.12, tankPadBottomY, 12.8, 14.5, mats.aluDark);
+  addBounds(floor3Group, 2.6, 4.3, tankPadBottomY - 0.12, tankPadBottomY, 12.8, 12.9, mats.aluDark);
+  addBounds(floor3Group, 2.6, 4.3, tankPadBottomY - 0.12, tankPadBottomY, 14.38, 14.48, mats.aluDark);
+
+  // ============================================================================
+  // 4. ROOF GROUP (Tum Roof +10.00, Enlarged 4.40m2 Skylight +10.35, 12° PV, West Bay 4 Roof)
+  // ============================================================================
+
+  // Tum BTCT Roof Slab over Bay 2 & Bay 3 (Z = 5.09..11.50), inset inside exterior walls & subtracting SKYLIGHT cutout
+  const skylightRect: Rect2D = {
+    x0: SKYLIGHT.xStart,
+    x1: SKYLIGHT.xEnd,
+    z0: SKYLIGHT.zStart,
+    z1: SKYLIGHT.zEnd,
+  };
+  for (const r of subtractRects({ x0: 0.2, x1: 4.3, z0: 5.09, z1: 11.5 }, [skylightRect])) {
+    addBounds(roofGroup, r.x0, r.x1, yRoof - roofThick, yRoof, r.z0, r.z1, mats.exteriorStucco);
   }
 
-  // Skylight Glazing (+10.35m) with overhang & mullions
+  // Low roof perimeter parapets around Bay 2 & Bay 3
+  addBounds(roofGroup, 0.0, 4.5, yRoof, yRoof + 0.22, 5.09, 5.25, mats.exteriorStucco);
+  addBounds(roofGroup, 0.0, 4.5, yRoof, yRoof + 0.22, 11.34, 11.5, mats.exteriorStucco);
+  addBounds(roofGroup, 0.0, 0.16, yRoof, yRoof + 0.22, 5.25, 11.34, mats.exteriorStucco);
+  addBounds(roofGroup, 4.34, 4.5, yRoof, yRoof + 0.22, 5.25, 11.34, mats.exteriorStucco);
+
+  // Enlarged Bay 2 Skylight (2.00 x 2.20 m = 4.40 m2 at +10.35 m) + Operable Winter-Seal Dampers
+  const skX0 = SKYLIGHT.xStart; // 0.65
+  const skX1 = SKYLIGHT.xEnd; // 2.65
+  const skZ0 = SKYLIGHT.zStart; // 5.80
+  const skZ1 = SKYLIGHT.zEnd; // 8.00
+  const curbLowerH = 0.17;
+  const curbTopY = yRoof + SKYLIGHT.curbHeightM; // 10.35
+
+  // Lower waterproof curb around skylight opening
+  addBounds(roofGroup, skX0 - 0.1, skX1 + 0.1, yRoof, yRoof + curbLowerH, skZ0 - 0.1, skZ0, mats.exteriorStucco);
+  addBounds(roofGroup, skX0 - 0.1, skX1 + 0.1, yRoof, yRoof + curbLowerH, skZ1, skZ1 + 0.1, mats.exteriorStucco);
+  addBounds(roofGroup, skX0 - 0.1, skX0, yRoof, yRoof + curbLowerH, skZ0, skZ1, mats.exteriorStucco);
+  addBounds(roofGroup, skX1, skX1 + 0.1, yRoof, yRoof + curbLowerH, skZ0, skZ1, mats.exteriorStucco);
+
+  // Corner steel posts + insulated operable winter-seal damper frames & storm louvers (10.17..10.33)
+  for (const cx of [skX0 - 0.09, skX1 + 0.01]) {
+    for (const cz of [skZ0 - 0.09, skZ1 + 0.01]) {
+      addBounds(roofGroup, cx, cx + 0.08, yRoof + curbLowerH, curbTopY, cz, cz + 0.08, mats.aluDark);
+    }
+  }
+  // Operable insulated damper inner seals (recessed behind storm louvers)
+  addBounds(roofGroup, skX0 - 0.02, skX0, yRoof + curbLowerH, curbTopY - 0.02, skZ0, skZ1, mats.warmTrim);
+  addBounds(roofGroup, skX1, skX1 + 0.02, yRoof + curbLowerH, curbTopY - 0.02, skZ0, skZ1, mats.warmTrim);
+  for (const ly of [yRoof + 0.2, yRoof + 0.25, yRoof + 0.3]) {
+    addBounds(roofGroup, skX0 - 0.08, skX0 - 0.025, ly, ly + 0.02, skZ0, skZ1, mats.aluDark);
+    addBounds(roofGroup, skX1 + 0.025, skX1 + 0.08, ly, ly + 0.02, skZ0, skZ1, mats.aluDark);
+    addBounds(roofGroup, skX0, skX1, ly, ly + 0.02, skZ0 - 0.08, skZ0 - 0.025, mats.aluDark);
+    addBounds(roofGroup, skX0, skX1, ly, ly + 0.02, skZ1 + 0.025, skZ1 + 0.08, mats.aluDark);
+  }
+
+  // Skylight UV Safety Glazing (+10.35 m) & structural cross mullions
   addBounds(
     roofGroup,
     skX0 - 0.16,
@@ -976,49 +1126,86 @@ export function buildHouseScene(): HouseSceneParts {
     curbTopY + 0.01,
     skZ0 - 0.16,
     skZ1 + 0.16,
-    matGlassClear,
+    mats.glassClear,
     false,
     false,
   );
-  // Aluminum perimeter & cross mullions
-  addBounds(roofGroup, skX0 - 0.17, skX1 + 0.17, curbTopY - 0.03, curbTopY + 0.02, skZ0 - 0.17, skZ0 - 0.13, matAluDark);
-  addBounds(roofGroup, skX0 - 0.17, skX1 + 0.17, curbTopY - 0.03, curbTopY + 0.02, skZ1 + 0.13, skZ1 + 0.17, matAluDark);
-  addBounds(roofGroup, skX0 - 0.17, skX0 - 0.13, curbTopY - 0.03, curbTopY + 0.02, skZ0 - 0.13, skZ1 + 0.13, matAluDark);
-  addBounds(roofGroup, skX1 + 0.13, skX1 + 0.17, curbTopY - 0.03, curbTopY + 0.02, skZ0 - 0.13, skZ1 + 0.13, matAluDark);
-  addBounds(roofGroup, skX0 - 0.13, skX1 + 0.13, curbTopY - 0.03, curbTopY + 0.02, (skZ0 + skZ1) / 2 - 0.02, (skZ0 + skZ1) / 2 + 0.02, matAluDark);
+  addBounds(roofGroup, skX0 - 0.17, skX1 + 0.17, curbTopY - 0.03, curbTopY + 0.02, skZ0 - 0.17, skZ0 - 0.13, mats.aluDark);
+  addBounds(roofGroup, skX0 - 0.17, skX1 + 0.17, curbTopY - 0.03, curbTopY + 0.02, skZ1 + 0.13, skZ1 + 0.17, mats.aluDark);
+  addBounds(roofGroup, skX0 - 0.17, skX0 - 0.13, curbTopY - 0.03, curbTopY + 0.02, skZ0 - 0.13, skZ1 + 0.13, mats.aluDark);
+  addBounds(roofGroup, skX1 + 0.13, skX1 + 0.17, curbTopY - 0.03, curbTopY + 0.02, skZ0 - 0.13, skZ1 + 0.13, mats.aluDark);
+  addBounds(
+    roofGroup,
+    skX0 - 0.13,
+    skX1 + 0.13,
+    curbTopY - 0.03,
+    curbTopY + 0.02,
+    (skZ0 + skZ1) / 2 - 0.02,
+    (skZ0 + skZ1) / 2 + 0.02,
+    mats.aluDark,
+  );
+  addBounds(
+    roofGroup,
+    (skX0 + skX1) / 2 - 0.02,
+    (skX0 + skX1) / 2 + 0.02,
+    curbTopY - 0.03,
+    curbTopY + 0.02,
+    skZ0 - 0.13,
+    skZ1 + 0.13,
+    mats.aluDark,
+  );
 
-  // Tilted 12° South Solar PV Array over Worship Room (Bay 2: Z = 5.35..7.85, Y = 10.15..10.75)
+  // Tilted 12° South Solar PV Array over Bay 3 Worship Roof (Z = 8.60..11.50, Y = 10.15..10.75)
   const pvGroup = new THREE.Group();
   pvGroup.name = 'solarPvArray';
   const tiltRad = (ELEVATIONS.solarPv.tiltDeg * Math.PI) / 180; // 12 deg
   const pvCenterY = (ELEVATIONS.solarPv.yMin + ELEVATIONS.solarPv.yMax) / 2; // 10.45
-  pvGroup.position.set(2.25, pvCenterY, 6.6);
-  // Tilt downward toward South (-Z): positive rotation around X lowers -Z and raises +Z
-  pvGroup.rotation.x = tiltRad;
+  pvGroup.position.set(2.25, pvCenterY, 10.05);
+  pvGroup.rotation.x = tiltRad; // Tilted toward South (-Z)
 
-  // 2 rows x 3 columns of monocrystalline panels
   const panelW = 1.1;
   const panelD = 1.05;
   for (let row = 0; row < 2; row++) {
     const pz = (row - 0.5) * (panelD + 0.08);
     for (let col = 0; col < 3; col++) {
       const px = (col - 1) * (panelW + 0.08);
-      addBox(pvGroup, panelW, 0.035, panelD, px, 0, pz, matSolarFrame);
-      addBox(pvGroup, panelW - 0.04, 0.04, panelD - 0.04, px, 0.004, pz, matSolarCell);
+      addBox(pvGroup, panelW, 0.035, panelD, px, 0, pz, mats.solarFrame);
+      addBox(pvGroup, panelW - 0.04, 0.04, panelD - 0.04, px, 0.004, pz, mats.solarCell);
     }
   }
   roofGroup.add(pvGroup);
 
-  // Mounting struts resting on Tum Roof slab (+10.00)
   for (const sx of [0.85, 2.25, 3.65]) {
-    addBounds(roofGroup, sx - 0.03, sx + 0.03, yRoof, 10.2, 5.55, 5.62, matSolarFrame);
-    addBounds(roofGroup, sx - 0.03, sx + 0.03, yRoof, 10.66, 7.55, 7.62, matSolarFrame);
+    addBounds(roofGroup, sx - 0.03, sx + 0.03, yRoof, 10.22, 9.0, 9.07, mats.solarFrame);
+    addBounds(roofGroup, sx - 0.03, sx + 0.03, yRoof, 10.66, 11.0, 11.07, mats.solarFrame);
   }
+
+  // Bay 4 Translucent Laundry Canopy (Z = 11.50..12.80, Y ≈ 9.80) + West Bay 4 Roof Slab (+10.00 m, X = 0.20..2.50, Z = 12.80..14.50)
+  for (const rx of [0.22, 1.55, 2.9, 4.22]) {
+    addBounds(roofGroup, rx, rx + 0.06, yT3 + 2.74, yT3 + 2.83, 11.5, 12.8, mats.aluDark);
+  }
+  addBounds(
+    roofGroup,
+    0.16,
+    4.34,
+    yT3 + 2.83,
+    yT3 + 2.87,
+    11.5,
+    12.8,
+    mats.polycarbonate,
+    false,
+    true,
+  );
+
+  // West portion of Bay 4 technical roof at Y = +10.00 m (East X=2.50..4.30 tank pad lives in floor3Group)
+  addBounds(roofGroup, 0.2, 2.5, yRoof - roofThick, yRoof, 12.8, 14.5, mats.exteriorStucco);
+  addBounds(roofGroup, 0.0, 4.5, yRoof, yRoof + 0.16, 14.36, 14.5, mats.exteriorStucco);
+  addBounds(roofGroup, 0.0, 0.16, yRoof, yRoof + 0.16, 12.8, 14.36, mats.exteriorStucco);
+  addBounds(roofGroup, 4.34, 4.5, yRoof, yRoof + 0.16, 12.8, 14.36, mats.exteriorStucco);
 
   // ============================================================================
   // 5. NEIGHBORS GROUP (West X < 0, East X > 4.50, Street Context)
   // ============================================================================
-  // West Neighbor Shophouse (X = -4.50..-0.03, Z = 0..16.00, Y = -0.20..10.20)
   const westNeighbor = addBounds(
     neighborsGroup,
     -4.5,
@@ -1027,7 +1214,7 @@ export function buildHouseScene(): HouseSceneParts {
     10.2,
     0.0,
     16.0,
-    matNeighbor,
+    mats.neighbor,
     false,
     false,
   );
@@ -1038,7 +1225,6 @@ export function buildHouseScene(): HouseSceneParts {
   westEdges.position.copy(westNeighbor.position);
   neighborsGroup.add(westEdges);
 
-  // East Neighbor Shophouse (X = 4.53..9.00, Z = 0..15.60, Y = -0.20..9.50)
   const eastNeighbor = addBounds(
     neighborsGroup,
     4.53,
@@ -1047,7 +1233,7 @@ export function buildHouseScene(): HouseSceneParts {
     9.5,
     0.0,
     15.6,
-    matNeighbor,
+    mats.neighbor,
     false,
     false,
   );
@@ -1058,12 +1244,10 @@ export function buildHouseScene(): HouseSceneParts {
   eastEdges.position.copy(eastNeighbor.position);
   neighborsGroup.add(eastEdges);
 
-  // Extended neighbor sidewalks & street asphalt
-  addBounds(neighborsGroup, -4.8, 0.0, -0.22, -0.05, -2.2, 0.0, matSidewalk, false, true);
-  addBounds(neighborsGroup, 4.5, 9.3, -0.22, -0.05, -2.2, 0.0, matSidewalk, false, true);
-  addBounds(neighborsGroup, -5.0, 9.5, -0.26, -0.21, -5.5, -2.2, matStreet, false, true);
+  addBounds(neighborsGroup, -4.8, 0.0, -0.22, -0.05, -2.2, 0.0, mats.sidewalk, false, true);
+  addBounds(neighborsGroup, 4.5, 9.3, -0.22, -0.05, -2.2, 0.0, mats.sidewalk, false, true);
+  addBounds(neighborsGroup, -5.0, 9.5, -0.26, -0.21, -5.5, -2.2, mats.street, false, true);
 
-  // Ground context pad (subtle site reference plane in rootGroup, receives shadows)
   const groundPad = addBounds(
     floor1Group,
     -0.5,
@@ -1072,14 +1256,14 @@ export function buildHouseScene(): HouseSceneParts {
     -0.22,
     -2.5,
     16.6,
-    matGroundBase,
+    mats.groundBase,
     false,
     true,
   );
   groundPad.name = 'lotGroundPad';
 
   // ============================================================================
-  // 6. WIND GROUP (Natural Ventilation SE Breeze -> Skylight Stack Exhaust)
+  // 6. WIND GROUP (V2-A SE Intake -> Bay 2 Open-Riser Atrium + North Rear Void)
   // ============================================================================
   const windTubeMat = makeMat('#06b6d4', {
     roughness: 0.25,
@@ -1105,72 +1289,84 @@ export function buildHouseScene(): HouseSceneParts {
   });
 
   const windCurves: Array<{ points: THREE.Vector3[]; arrows: number; warm?: boolean }> = [
-    // 1. Main SE breeze entering T1 porch -> living -> dining -> skylight core -> rising up & out skylight louvers
+    // 1. Main SE breeze: South porch (Z=0..1.6) -> T1 Living (Z=1.6..5.2) -> Bay 2 Green Atrium -> +10.35 Skylight East exhaust
     {
       arrows: 6,
       points: [
-        new THREE.Vector3(3.4, 1.35, -1.6),
-        new THREE.Vector3(2.8, 1.35, 1.8),
-        new THREE.Vector3(2.6, 1.45, 5.8),
-        new THREE.Vector3(1.55, 1.9, 9.1),
-        new THREE.Vector3(1.35, 4.8, 9.5),
-        new THREE.Vector3(1.35, 8.2, 9.5),
-        new THREE.Vector3(1.35, 10.22, 9.6),
-        new THREE.Vector3(2.45, 10.38, 9.8),
+        new THREE.Vector3(3.35, 1.3, -1.6),
+        new THREE.Vector3(2.9, 1.35, 2.6),
+        new THREE.Vector3(2.4, 1.55, 5.8),
+        new THREE.Vector3(1.65, 2.2, 6.9),
+        new THREE.Vector3(1.65, 5.2, 6.9),
+        new THREE.Vector3(1.65, 8.6, 6.9),
+        new THREE.Vector3(1.75, 10.24, 6.9),
+        new THREE.Vector3(2.85, 10.36, 6.9),
       ],
     },
-    // 2. Second SE stream rising through skylight stack & exhausting West louver
+    // 2. SE stream rising straight through Bay 2 open-riser stair treads -> +10.35 Skylight West exhaust
+    {
+      arrows: 5,
+      warm: true,
+      points: [
+        new THREE.Vector3(2.5, 1.25, 0.8),
+        new THREE.Vector3(2.2, 1.4, 4.4),
+        new THREE.Vector3(1.25, 2.1, 6.8),
+        new THREE.Vector3(1.45, 5.4, 7.0),
+        new THREE.Vector3(1.45, 9.0, 7.0),
+        new THREE.Vector3(1.35, 10.24, 7.0),
+        new THREE.Vector3(0.42, 10.36, 7.0),
+      ],
+    },
+    // 3. Dining & Kitchen -> T1 Rear Garden -> T2 Bay 5 Open Void (X=0.20..2.30) -> Open Sky
     {
       arrows: 4,
       warm: true,
       points: [
-        new THREE.Vector3(2.9, 1.25, 3.5),
-        new THREE.Vector3(2.5, 2.2, 8.2),
-        new THREE.Vector3(1.45, 5.4, 9.4),
-        new THREE.Vector3(1.25, 9.2, 9.4),
-        new THREE.Vector3(1.15, 10.22, 9.4),
-        new THREE.Vector3(0.25, 10.35, 9.4),
+        new THREE.Vector3(2.35, 1.45, 9.8),
+        new THREE.Vector3(1.75, 1.6, 12.8),
+        new THREE.Vector3(1.25, 2.2, 15.15),
+        new THREE.Vector3(1.25, 5.6, 15.2),
+        new THREE.Vector3(1.25, 9.6, 15.2),
       ],
     },
-    // 3. Kitchen -> Rear Courtyard -> Open North Shaft convective exhaust
-    {
-      arrows: 4,
-      warm: true,
-      points: [
-        new THREE.Vector3(2.6, 1.45, 11.2),
-        new THREE.Vector3(1.6, 1.65, 13.6),
-        new THREE.Vector3(1.4, 2.4, 15.2),
-        new THREE.Vector3(1.5, 5.8, 15.25),
-        new THREE.Vector3(1.6, 9.8, 15.25),
-      ],
-    },
-    // 4. T2 South Balcony & East Corridor cross-breeze -> skylight core
-    {
-      arrows: 4,
-      points: [
-        new THREE.Vector3(3.2, 4.9, -0.8),
-        new THREE.Vector3(3.65, 4.95, 2.2),
-        new THREE.Vector3(3.8, 5.0, 6.2),
-        new THREE.Vector3(2.45, 5.1, 8.8),
-        new THREE.Vector3(1.45, 7.6, 9.5),
-        new THREE.Vector3(1.45, 10.22, 9.5),
-      ],
-    },
-    // 5. T2 North Loggia -> PN3 -> T2 Core / Exhaust
+    // 4. North rear storm louvers (Y > 2.20 m) intake -> Kitchen/Dining cooling
     {
       arrows: 3,
       points: [
-        new THREE.Vector3(2.2, 4.85, 16.4),
-        new THREE.Vector3(2.4, 4.9, 13.5),
-        new THREE.Vector3(2.45, 5.0, 10.6),
-        new THREE.Vector3(1.55, 6.9, 9.7),
+        new THREE.Vector3(1.4, 2.75, 16.4),
+        new THREE.Vector3(1.5, 2.65, 15.1),
+        new THREE.Vector3(1.9, 2.15, 12.2),
+        new THREE.Vector3(2.3, 1.85, 9.2),
+        new THREE.Vector3(1.85, 3.6, 7.2),
+      ],
+    },
+    // 5. T2 South Balcony & Master -> Bay 2 Center Landing -> Skylight Stack
+    {
+      arrows: 4,
+      points: [
+        new THREE.Vector3(3.15, 4.85, -0.8),
+        new THREE.Vector3(2.85, 4.9, 2.4),
+        new THREE.Vector3(2.45, 5.05, 6.2),
+        new THREE.Vector3(1.6, 7.4, 6.9),
+        new THREE.Vector3(1.6, 10.22, 6.9),
+      ],
+    },
+    // 6. T2 North Loggia -> PN3 -> Bay 3 East Corridor & Breezeblock -> Bay 2 Skylight Stack
+    {
+      arrows: 4,
+      points: [
+        new THREE.Vector3(3.2, 4.85, 16.4),
+        new THREE.Vector3(3.15, 4.95, 13.0),
+        new THREE.Vector3(3.75, 5.95, 10.0),
+        new THREE.Vector3(2.55, 5.3, 7.9),
+        new THREE.Vector3(1.7, 7.6, 7.0),
       ],
     },
   ];
 
   const windFollowers: WindFollower[] = [];
   const arrowGeo = new THREE.ConeGeometry(0.11, 0.3, 10);
-  arrowGeo.rotateX(Math.PI / 2); // Align cone tip with +Z for lookAt()
+  arrowGeo.rotateX(Math.PI / 2);
 
   for (const cfg of windCurves) {
     const curve = new THREE.CatmullRomCurve3(cfg.points, false, 'catmullrom', 0.45);
@@ -1210,13 +1406,12 @@ export function buildHouseScene(): HouseSceneParts {
     }
   };
 
-  // Initialize wind arrow positions at t = 0
   updateWind(0);
 
   const updateTheme = (theme: 'light' | 'dark') => {
-    matNeighbor.opacity = theme === 'dark' ? 0.2 : 0.28;
-    matGroundBase.color.set(theme === 'dark' ? '#1e293b' : '#d6d3cd');
-    matStreet.color.set(theme === 'dark' ? '#334155' : '#64748b');
+    mats.neighbor.opacity = theme === 'dark' ? 0.2 : 0.28;
+    mats.groundBase.color.set(theme === 'dark' ? '#1e293b' : '#d6d3cd');
+    mats.street.color.set(theme === 'dark' ? '#334155' : '#64748b');
   };
 
   const dispose = () => {

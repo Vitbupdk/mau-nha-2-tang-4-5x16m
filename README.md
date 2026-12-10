@@ -1,39 +1,39 @@
-# Nhà Phố Xanh 2 Tầng + 1 Tum 4,5 × 16 m — Phủ Lý (2D & 3D Tương Tác)
+# Nhà Phố Xanh 2 Tầng + 1 Tum 4,5 × 16 m — Phủ Lý (V2-A · 2D & 3D Tương Tác)
 
-Ứng dụng web tương tác **2D CAD & 3D WebGL** trực quan hóa phương án thiết kế ý tưởng kiến trúc (Concept Design) cho lô đất nhà phố **4,5 × 16,0 m (72 m²)**, mặt tiền **hướng Nam tại Phủ Lý**.
+Ứng dụng web tương tác **2D CAD & 3D WebGL** trực quan hóa phương án thiết kế ý tưởng kiến trúc **V2-A** (*Concept Design*) cho lô đất nhà phố **4,5 × 16,0 m (72 m²)**, mặt tiền **hướng Nam tại Phủ Lý**.
 
 - **Trang xem trực tuyến (GitHub Pages):** <https://vitbupdk.github.io/mau-nha-2-tang-4-5x16m/>
-- **Kho lưu trữ GitHub:** <https://github.com/vitbupdk/mau-nha-2-tang-4-5x16m>
+- **Kho lưu trữ GitHub:** <https://github.com/Vitbupdk/mau-nha-2-tang-4-5x16m>
 - **Hồ sơ PDF gốc tham chiếu:** `Hồ sơ dự án nhà 2 tầng 4,5x16m.pdf` (được giữ nguyên trạng trong kho lưu trữ).
 
 ---
 
-## 1. Thông số kiến trúc đã chuẩn hóa (Single Source of Truth)
+## 1. Thông số kiến trúc chuẩn hóa V2-A (Single Source of Truth)
 
-| Hạng mục | Thông số chốt |
+| Hạng mục | Thông số chốt (V2-A) |
 | --- | --- |
-| **Lô đất & Xây dựng** | `4,50 × 16,00 m = 72,0 m²` (xây dựng chính `4,50 × 14,50 m = 65,25 m²`, lùi sân sau & lô gia `1,50 m`) |
-| **Trục 5 khoang (Nam → Bắc)** | `5,10 + 3,00 + 3,40 + 3,00 + 1,50 = 16,00 m` |
+| **Lô đất & Xây dựng** | `4,50 × 16,00 m = 72,0 m²` (xây dựng chính `4,50 × 14,50 m = 65,25 m²`, lùi vườn sau & giếng thoáng `1,50 m`) |
+| **Trục 5 khoang (Nam → Bắc)** | `5,20 + 3,40 + 2,90 + 3,00 + 1,50 = 16,00 m` |
 | **Chiều rộng thông thủy** | `4,10 m` (tường biên Tây/Đông `0,20 m`, vách ngăn `0,11 m`) |
-| **Cao độ tầng** | Vỉa hè `-0,20 m` · Tầng 1 `±0,00 m` (`3,60 m`) · Tầng 2 `+3,60 m` (`3,40 m`) · Tầng Tum `+7,00 m` (`3,00 m`) · Mái Tum `+10,00 m` · Đỉnh giếng trời `+10,35 m` |
-| **Cầu thang 2 vế thẳng** | T1→T2: `21 bậc` (`h = 0,1714 m`, `b = 0,25 m`, Blondel `593 mm`); T2→Tum: `19 bậc` (`h = 0,1789 m`, `b = 0,25 m`, Blondel `608 mm`); **0 bậc chéo**, lan can kính `10 mm` |
-| **Giếng trời thông tầng** | `1,40 × 2,00 m = 2,80 m²` tại lõi khoang 3, gờ mái nâng `+0,35 m` kèm lam thoát khí nóng |
-| **Công năng chính** | **T1:** Hiên đậu 2–3 xe máy, Khách–Ăn mở `6,60 m`, Bếp L + đảo bếp, Sân sau & WC trệt (cửa mở hướng Tây ra sân sau) · **T2:** Ngủ chính (WC riêng ~3,37 m²), Ngủ 2, Hành lang riêng Đông `1,00 m`, Lavabo khô + WC chung tách rời, Ngủ 3 + Lô gia Bắc · **Tum:** Sân thượng xanh BBQ ~20,5 m², Phòng thờ, Giặt phơi & bồn nước `1.000 L`, giàn PV `12°` hướng Nam |
+| **Cao độ tầng** | Vỉa hè `-0,20 m` · Tầng 1 `±0,00 m` (`3,60 m`) · Tầng 2 `+3,60 m` (`3,40 m`) · Tầng Tum `+7,00 m` (`3,00 m`) · Mái Tum & sàn bồn nước `+10,00 m` · Đỉnh giếng trời `+10,35 m` |
+| **Cầu thang xương thép hở cổ** | Khoang 2 (`Z = 5,20..8,60 m`): T1→T2 `21 bậc` (`h = 0,1714 m`, `b = 0,25 m`, Blondel `593 mm`); T2→Tum `19 bậc` (`h = 0,1789 m`, `b = 0,25 m`, Blondel `608 mm`); **bậc gỗ sồi hở cổ xuyên sáng**, **0 bậc chéo**, lan can kính `10 mm` |
+| **Giếng trời thông tầng** | `2,00 × 2,20 m = 4,40 m²` tại lõi Khoang 2 (`+10,35 m`), gờ mái nâng `+0,35 m` kèm **lam chắn bão & van cách nhiệt đóng kín mùa đông** |
+| **Công năng chính** | **T1:** Hiên đậu 2–3 xe máy (`1,60 m`), Phòng khách độc lập (`3,60 m`), Lõi thang hở cổ + Vườn xanh giếng trời & lối đi Đông (`1,55 m`), Đại sảnh **Ăn – Bếp mở liên hoàn `5,90 m`** (Khoang 3 + Khoang 4), Vườn sau thông trời thực (`3,25 m²`) + lam chắn bão tường hậu (`Y > 2,20 m`) & WC trệt mở Tây ra vườn sau · **T2:** Ban công vòm + lam nắng Tây–Nam, Ngủ chính (giường `2,00 × 1,80 m`, WC riêng `2,35 m²` cửa đặt phía sảnh thay đồ đấu lưng trục nước `Z = 5,20 m`), Sảnh giữa + WC chung (`1,84 m²`) + Lavabo khô (`0,75 m²`), Ngủ 2 (`8,34 m²`, bàn học sáng trái `1,20 × 0,60 m` + hành lang Đông `1,00 m` vách bông gió), Ngủ 3 (`11,85 m²`, bàn đôi sáng trái `1,95 × 0,60 m`, cửa lùa `2,20 m`) + Lô gia Bắc & ô thông trời (`X = 0,20..2,30 m`) xuống vườn T1 · **Tum:** Sân thượng xanh BBQ ~`21,0 m²` + pergola, Phòng thờ (`8,34 m²` tựa tường Bắc, giàn Pin NLMT `12°` hướng Nam trên mái), Hành lang Đông `1,00 m`, Sân giặt phơi + **bồn nước `1.000 L` nâng trên mái kỹ thuật `Y = +10,00 m` (cột áp `4,30 m`)** & giếng thoáng đứng sau |
 | **Dự phòng kết cấu** | Dự phòng tải trọng móng, cột, dầm cho quy mô tối đa **3 tầng đủ + 1 tum** |
 
 ---
 
 ## 2. Tính năng nổi bật
 
-- **Mô hình 3D tương tác (Three.js + WebGL Clipping):**
-  - 8 góc nhìn & mặt cắt tức thì: *Ngoại thất 3/4, Mặt trước (Nam), Mặt sau (Bắc), Mặt sàn Tầng 1, Mặt sàn Tầng 2, Mặt sàn Tầng 3 (Tum), Mặt cắt dọc A–A′, Mặt cắt ngang B–B′*.
-  - Bật/tắt lớp kiến trúc: *Mái & Pin NLMT*, *2 Nhà kề*, *Luồng gió tự nhiên* (hiệu ứng đối lưu ống khói qua giếng trời).
-  - Thanh trượt **Góc nắng Phủ Lý (`6h – 18h`, vĩ độ `20,5°N`)** với mốc nhanh `08:00 Sáng`, `12:00 Trưa`, `16:00 Chiều` kiểm chứng khả năng cắt nắng Tây–Nam của hệ lam ban công T2.
+- **Mô hình 3D tương tác (Three.js + WebGL Clipping, đồng bộ SSOT 2D↔3D):**
+  - 8 góc nhìn & mặt cắt tức thì: *Ngoại thất 3/4, Mặt trước (Nam), Mặt sau (Bắc), Mặt sàn Tầng 1, Mặt sàn Tầng 2, Mặt sàn Tầng 3 (Tum), Mặt cắt dọc A–A′ (`X = 2,15 m`), Mặt cắt ngang B–B′ (`Z = 6,90 m`)*.
+  - Bật/tắt lớp kiến trúc: *Mái & Pin NLMT*, *2 Nhà kề*, *Luồng gió tự nhiên* (đối lưu ống khói qua giếng trời Khoang 2 & giếng thoáng Khoang 5).
+  - Thanh trượt **Góc nắng Phủ Lý (`6h – 18h`, vĩ độ `20,5°N`)** với mốc nhanh `08:00 Sáng`, `12:00 Trưa`, `16:00 Chiều` kiểm chứng khả năng cắt nắng Tây–Nam của hệ lam ban công T2 và xuyên sáng qua thang hở cổ.
 - **Bản vẽ 2D CAD (Vector SVG) & In PDF A3:**
   - 7 bản vẽ kỹ thuật đồng bộ tọa độ với 3D: *Mặt bằng T1, T2, T3/Tum*, *Mặt cắt dọc A–A′*, *Mặt cắt ngang B–B′*, *Mặt đứng Nam*, *Mặt đứng Bắc*.
   - Hỗ trợ Zoom/Pan, bật/tắt nội thất & luồng gió nắng, và nút **In / Xuất PDF A3** (`print.css` chuẩn khổ A3 ngang kèm khung tên).
 - **Thông số & Diện tích:**
-  - Bảng diện tích theo tầng, bảng cao độ/cầu thang/giếng trời, nhật ký 6 điểm giải quyết xung đột từ hồ sơ PDF gốc và bảng vật liệu tham khảo.
+  - Bảng diện tích theo tầng, bảng cao độ/cầu thang/giếng trời, nhật ký **8 điểm giải quyết xung đột (`CR-01`–`CR-08`)** từ hồ sơ PDF gốc và bảng vật liệu tham khảo.
 - **Công khai 100%:** Không yêu cầu đăng nhập, không chứa khóa bí mật, đồng bộ toggle **Nội thất: Có / Chưa bố trí** và **Giao diện: Sáng / Tối**.
 
 ---

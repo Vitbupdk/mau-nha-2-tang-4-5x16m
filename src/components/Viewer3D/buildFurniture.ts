@@ -372,25 +372,32 @@ function buildBed(item: FurnitureItemSpec, bank: MaterialBank): THREE.Group {
     return g;
   }
 
-  // Standard bed
+  // Standard bed: orient headboard against nearest perimeter wall
   addBox(g, w, 0.22, d, w / 2, 0.11, d / 2, frameMat);
-  // Headboard (along West wall if x <= 0.4, else North)
-  if (item.x <= 0.45 && w < d) {
-    addBox(g, w, 0.95, 0.08, w / 2, 0.475, 0.04, frameMat);
-  } else {
+  const headWest = item.x <= 0.45 && w >= d;
+  const headNorth = !headWest && item.z >= 9.0;
+
+  if (headWest) {
+    // Headboard along West wall (e.g. t2-master-bed), facing East (+X)
     addBox(g, 0.08, 0.95, d, 0.04, 0.475, d / 2, frameMat);
-  }
-  // Mattress
-  addBox(g, w - 0.08, 0.2, d - 0.1, w / 2, 0.31, d / 2, mattressMat);
-  // Duvet blanket
-  addBox(g, w - 0.06, 0.05, d * 0.62, w / 2, 0.42, d * 0.62, duvetMat);
-  // 2 Pillows
-  if (item.x <= 0.45 && w < d) {
-    addBox(g, w * 0.36, 0.1, 0.34, w * 0.28, 0.45, 0.26, pillowMat);
-    addBox(g, w * 0.36, 0.1, 0.34, w * 0.72, 0.45, 0.26, pillowMat);
-  } else {
+    addBox(g, w - 0.08, 0.2, d - 0.1, w / 2, 0.31, d / 2, mattressMat);
+    addBox(g, w * 0.62, 0.05, d - 0.06, w * 0.64, 0.42, d / 2, duvetMat);
     addBox(g, 0.34, 0.1, d * 0.36, 0.26, 0.45, d * 0.28, pillowMat);
     addBox(g, 0.34, 0.1, d * 0.36, 0.26, 0.45, d * 0.72, pillowMat);
+  } else if (headNorth) {
+    // Headboard along North partition (e.g. t2-pn2-bed), facing South (-Z)
+    addBox(g, w, 0.95, 0.08, w / 2, 0.475, d - 0.04, frameMat);
+    addBox(g, w - 0.08, 0.2, d - 0.1, w / 2, 0.31, d / 2, mattressMat);
+    addBox(g, w - 0.06, 0.05, d * 0.62, w / 2, 0.42, d * 0.36, duvetMat);
+    addBox(g, w * 0.36, 0.1, 0.34, w * 0.28, 0.45, d - 0.26, pillowMat);
+    addBox(g, w * 0.36, 0.1, 0.34, w * 0.72, 0.45, d - 0.26, pillowMat);
+  } else {
+    // Headboard along South edge
+    addBox(g, w, 0.95, 0.08, w / 2, 0.475, 0.04, frameMat);
+    addBox(g, w - 0.08, 0.2, d - 0.1, w / 2, 0.31, d / 2, mattressMat);
+    addBox(g, w - 0.06, 0.05, d * 0.62, w / 2, 0.42, d * 0.64, duvetMat);
+    addBox(g, w * 0.36, 0.1, 0.34, w * 0.28, 0.45, 0.26, pillowMat);
+    addBox(g, w * 0.36, 0.1, 0.34, w * 0.72, 0.45, 0.26, pillowMat);
   }
   return g;
 }
@@ -403,11 +410,19 @@ function buildWardrobe(item: FurnitureItemSpec, bank: MaterialBank): THREE.Group
   const handleMat = bank.get('#64748b', { roughness: 0.3, metalness: 0.7 });
 
   addBox(g, w, h, d, w / 2, h / 2, d / 2, bodyMat);
-  // Vertical door seam & handles facing interior
-  const faceX = item.x < 1.5 ? w + 0.005 : -0.005;
-  addBox(g, 0.01, h * 0.94, 0.015, faceX, h / 2, d / 2, trimMat, false, false);
-  addBox(g, 0.015, 0.28, 0.015, faceX, h * 0.48, d * 0.44, handleMat, false, false);
-  addBox(g, 0.015, 0.28, 0.015, faceX, h * 0.48, d * 0.56, handleMat, false, false);
+  if (w > d * 1.2) {
+    // Backed against South/North wall (e.g. t2-pn3-wardrobe at z=11.62): doors face North (+Z)
+    const faceZ = d + 0.005;
+    addBox(g, 0.015, h * 0.94, 0.01, w / 2, h / 2, faceZ, trimMat, false, false);
+    addBox(g, 0.015, 0.28, 0.015, w * 0.44, h * 0.48, faceZ, handleMat, false, false);
+    addBox(g, 0.015, 0.28, 0.015, w * 0.56, h * 0.48, faceZ, handleMat, false, false);
+  } else {
+    // Backed against West/East wall: doors face room interior
+    const faceX = item.x < 1.5 ? w + 0.005 : -0.005;
+    addBox(g, 0.01, h * 0.94, 0.015, faceX, h / 2, d / 2, trimMat, false, false);
+    addBox(g, 0.015, 0.28, 0.015, faceX, h * 0.48, d * 0.44, handleMat, false, false);
+    addBox(g, 0.015, 0.28, 0.015, faceX, h * 0.48, d * 0.56, handleMat, false, false);
+  }
   return g;
 }
 
@@ -418,17 +433,37 @@ function buildDesk(item: FurnitureItemSpec, bank: MaterialBank): THREE.Group {
   const legMat = bank.get('#334155', { roughness: 0.45, metalness: 0.5 });
   const chairMat = bank.get('#64748b', { roughness: 0.75 });
 
+  // Desktop slab
   addBox(g, w, 0.04, d, w / 2, h - 0.02, d / 2, woodMat);
-  addBox(g, 0.04, h - 0.04, d * 0.88, 0.03, (h - 0.04) / 2, d / 2, legMat);
-  addBox(g, 0.04, h - 0.04, d * 0.88, w - 0.03, (h - 0.04) / 2, d / 2, legMat);
 
-  // Study chair(s) tucked at South side of desk
-  const chairCount = w > 1.4 ? 2 : 1;
-  for (let i = 0; i < chairCount; i++) {
-    const cx = (w / chairCount) * (i + 0.5);
-    addBox(g, 0.38, 0.05, 0.36, cx, 0.44, -0.1, chairMat);
-    addBox(g, 0.36, 0.35, 0.05, cx, 0.62, -0.26, chairMat);
-    addCyl(g, 0.02, 0.02, 0.42, cx, 0.21, -0.1, legMat, 8);
+  if (d >= w) {
+    // Desk runs North-South along West wall (x<=0.5, chair on East +X) or East wall (x>2.0, chair on West -X)
+    addBox(g, w * 0.88, h - 0.04, 0.04, w / 2, (h - 0.04) / 2, 0.03, legMat);
+    addBox(g, w * 0.88, h - 0.04, 0.04, w / 2, (h - 0.04) / 2, d - 0.03, legMat);
+    const chairCount = d > 1.4 ? 2 : 1;
+    if (chairCount === 2) {
+      addBox(g, w * 0.84, h - 0.04, 0.035, w / 2, (h - 0.04) / 2, d / 2, legMat);
+    }
+    const chairOnEast = item.x <= 1.0;
+    const seatX = chairOnEast ? w + 0.16 : -0.16;
+    const backX = chairOnEast ? seatX + 0.17 : seatX - 0.17;
+    for (let i = 0; i < chairCount; i++) {
+      const cz = (d / chairCount) * (i + 0.5);
+      addBox(g, 0.36, 0.05, 0.38, seatX, 0.44, cz, chairMat);
+      addBox(g, 0.05, 0.35, 0.36, backX, 0.62, cz, chairMat);
+      addCyl(g, 0.02, 0.02, 0.42, seatX, 0.21, cz, legMat, 8);
+    }
+  } else {
+    // Desk runs East-West; chair on South side
+    addBox(g, 0.04, h - 0.04, d * 0.88, 0.03, (h - 0.04) / 2, d / 2, legMat);
+    addBox(g, 0.04, h - 0.04, d * 0.88, w - 0.03, (h - 0.04) / 2, d / 2, legMat);
+    const chairCount = w > 1.4 ? 2 : 1;
+    for (let i = 0; i < chairCount; i++) {
+      const cx = (w / chairCount) * (i + 0.5);
+      addBox(g, 0.38, 0.05, 0.36, cx, 0.44, -0.16, chairMat);
+      addBox(g, 0.36, 0.35, 0.05, cx, 0.62, -0.33, chairMat);
+      addCyl(g, 0.02, 0.02, 0.42, cx, 0.21, -0.16, legMat, 8);
+    }
   }
   return g;
 }
@@ -504,9 +539,10 @@ function buildSanitary(item: FurnitureItemSpec, bank: MaterialBank): THREE.Group
   const chromeMat = bank.get('#cbd5e1', { roughness: 0.2, metalness: 0.85 });
 
   if (item.id.includes('toilet')) {
-    // Tank against East wall + bowl
+    // Tank against East wall + bowl facing West (-X)
+    const bowlR = Math.min(w * 0.34, d * 0.36);
     addBox(g, w * 0.42, h, d * 0.65, w * 0.76, h / 2, d / 2, ceramicMat);
-    addCyl(g, w * 0.34, w * 0.26, 0.4, w * 0.38, 0.2, d / 2, ceramicMat, 14);
+    addCyl(g, bowlR, bowlR * 0.78, 0.4, w * 0.36, 0.2, d / 2, ceramicMat, 14);
     return g;
   }
 
@@ -554,21 +590,56 @@ function buildPlanter(item: FurnitureItemSpec, bank: MaterialBank): THREE.Group 
   addBox(g, w, potH, d, w / 2, potH / 2, d / 2, boxMat);
   addBox(g, Math.max(0.1, w - 0.08), 0.04, Math.max(0.1, d - 0.08), w / 2, potH - 0.01, d / 2, soilMat);
 
-  // Foliage clusters spaced cleanly along the longer axis
-  const count = Math.max(2, Math.round(Math.max(w, d) / 0.45));
-  for (let i = 0; i < count; i++) {
-    const t = (i + 0.5) / count;
-    const fx = w >= d ? w * t : w * (0.4 + ((i % 2) * 0.2));
-    const fz = d > w ? d * t : d * (0.4 + ((i % 2) * 0.2));
-    const r = Math.min(0.24, Math.min(w, d) * 0.48 + 0.06);
-    const bush = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(r, 1),
-      i % 2 === 0 ? leafMat : leafBrightMat,
-    );
-    bush.position.set(fx, potH + r * 0.75, fz);
-    bush.castShadow = true;
-    bush.receiveShadow = true;
-    g.add(bush);
+  // Foliage clusters: 2D grid for wide atrium beds, linear along longer axis for strip planters
+  const isLowBed = h <= 0.25;
+  if (w > 1.0 && d > 1.0) {
+    const nx = 3;
+    const nz = 3;
+    for (let ix = 0; ix < nx; ix++) {
+      for (let iz = 0; iz < nz; iz++) {
+        const fx = w * ((ix + 0.5) / nx);
+        const fz = d * ((iz + 0.5) / nz);
+        const r = isLowBed
+          ? 0.1 + ((ix + iz) % 2) * 0.02
+          : 0.22 + ((ix + iz) % 2) * 0.05;
+        const bush = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(r, 1),
+          (ix + iz) % 2 === 0 ? leafMat : leafBrightMat,
+        );
+        if (isLowBed) {
+          bush.scale.set(1.2, 0.7, 1.2);
+          bush.position.set(fx, potH + r * 0.45, fz);
+        } else {
+          bush.position.set(fx, potH + r * 0.72, fz);
+        }
+        bush.castShadow = true;
+        bush.receiveShadow = true;
+        g.add(bush);
+      }
+    }
+  } else {
+    const count = Math.max(2, Math.round(Math.max(w, d) / 0.45));
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count;
+      const fx = w >= d ? w * t : w * (0.4 + ((i % 2) * 0.2));
+      const fz = d > w ? d * t : d * (0.4 + ((i % 2) * 0.2));
+      const r = isLowBed
+        ? Math.min(0.1, Math.min(w, d) * 0.35)
+        : Math.min(0.24, Math.min(w, d) * 0.48 + 0.06);
+      const bush = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(r, 1),
+        i % 2 === 0 ? leafMat : leafBrightMat,
+      );
+      if (isLowBed) {
+        bush.scale.set(1.15, 0.7, 1.15);
+        bush.position.set(fx, potH + r * 0.45, fz);
+      } else {
+        bush.position.set(fx, potH + r * 0.75, fz);
+      }
+      bush.castShadow = true;
+      bush.receiveShadow = true;
+      g.add(bush);
+    }
   }
 
   // Trailing vines for T2 arched balcony planter

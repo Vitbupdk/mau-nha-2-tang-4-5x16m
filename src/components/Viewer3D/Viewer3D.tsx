@@ -55,8 +55,8 @@ const CAMERA_PRESETS: Record<View3DPreset, CameraPresetConfig> = {
   },
   'back-north': {
     label: 'Mặt sau (Bắc)',
-    position: [2.25, 5.6, 27.5],
-    target: [2.25, 4.6, 12.2],
+    position: [2.25, 5.8, 27.5],
+    target: [2.25, 4.8, 12.2],
   },
   'floor-1': {
     label: 'Mặt sàn Tầng 1',
@@ -79,14 +79,15 @@ const CAMERA_PRESETS: Record<View3DPreset, CameraPresetConfig> = {
     target: [1.5, 4.6, 8.0],
   },
   'section-cross': {
-    label: 'Mặt cắt ngang B–B′ (Z = 9,80 m)',
-    position: [2.25, 5.2, -3.5],
-    target: [2.25, 4.6, 10.6],
+    label: 'Mặt cắt ngang B–B′ (Z = 6,90 m)',
+    position: [2.25, 5.2, -7.2],
+    target: [2.25, 4.8, 7.5],
   },
 };
 
 const SECTION_LONG_PLANES = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), 2.15)];
-const SECTION_CROSS_PLANES = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -9.8)];
+// Clip at Z >= 6.92 so the 0.01 m back face of w-t2-core-wc-lavabo (Z=6.80..6.91) is removed cleanly
+const SECTION_CROSS_PLANES = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -6.92)];
 
 function formatSunTime(hour: number): string {
   const clamped = Math.max(6, Math.min(18, hour));
