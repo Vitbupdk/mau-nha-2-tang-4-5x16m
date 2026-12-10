@@ -702,7 +702,7 @@ export function buildHouseScene(): HouseSceneParts {
   ); // w-t2-master-wc-north
 
   // T2 Bay 1-2 partition (Z = 5.10, X = 0.20..3.30, leaving East corridor X = 3.30..4.30 OPEN!)
-  addBounds(floor2Group, 0.2, 3.3, 5.1, 5.21, yT2, yT2 + hT2, matInteriorWall);
+  addBounds(floor2Group, 0.2, 3.3, yT2, yT2 + hT2, 5.1, 5.21, matInteriorWall);
   // T2 PN2 <-> East Corridor partition (X = 3.19..3.30, Z = 5.21..7.99)
   addBounds(floor2Group, 3.19, 3.3, yT2, yT2 + hT2, 5.21, 7.99, matInteriorWall);
 

@@ -581,6 +581,7 @@ export function Viewer3D(props: Viewer3DProps): JSX.Element {
 
       {/* Controls hint pill */}
       <div
+        className="viewer3d-controls-hint"
         style={{
           position: 'absolute',
           bottom: 14,
