@@ -58,11 +58,11 @@ function getSwingDoorBBox(door) {
   return { x: minX, z: minZ, w: maxX - minX, d: maxZ - minZ };
 }
 
-test('1. 5 bays V2-A Z depths sum to 16.00 m (5.20+3.40+2.90+3.00+1.50) and T2 core cross-section === 4.50 m', () => {
+test('1. 5 bays V2-B Z depths sum to 16.00 m (5.00+3.80+2.80+2.90+1.50) and T2 core cross-section === 4.50 m', () => {
   assert.equal(BAYS.length, 5);
   assert.deepEqual(
     BAYS.map((b) => b.depth),
-    [5.2, 3.4, 2.9, 3.0, 1.5],
+    [5.0, 3.8, 2.8, 2.9, 1.5],
   );
   const sumZ = BAYS.reduce((acc, bay) => acc + bay.depth, 0);
   approxEqual(sumZ, 16.0);
@@ -93,27 +93,25 @@ test('1. 5 bays V2-A Z depths sum to 16.00 m (5.20+3.40+2.90+3.00+1.50) and T2 c
   );
 });
 
-test('2. Stairs T1 (21 risers) and T2 (19 risers) pass TCVN 9411 in Bay 2 (5.20..8.60) and are open-riser', () => {
-  const s1 = STAIRS.t1ToT2;
-  assert.equal(s1.risers, 21);
-  assert.ok(s1.riserHeightM <= 0.19, `T1 riserHeightM ${s1.riserHeightM} > 0.19`);
-  assert.ok(s1.treadDepthM >= 0.25, `T1 treadDepthM ${s1.treadDepthM} < 0.25`);
-  assert.ok(s1.totalLengthM <= 3.4, `T1 totalLengthM ${s1.totalLengthM} > 3.40`);
-  assert.equal(s1.winders, 0);
-  assert.equal(s1.openRiser, true);
-  approxEqual(s1.zStart, 5.2);
-  approxEqual(s1.zEnd, 8.6);
-  approxEqual(s1.westFlightWidthM + s1.railingGapM + s1.eastFlightWidthM, s1.totalWidthM);
-
-  const s2 = STAIRS.t2ToT3;
-  assert.equal(s2.risers, 19);
-  assert.ok(s2.riserHeightM <= 0.19, `T2 riserHeightM ${s2.riserHeightM} > 0.19`);
-  assert.ok(s2.treadDepthM >= 0.25, `T2 treadDepthM ${s2.treadDepthM} < 0.25`);
-  assert.ok(s2.totalLengthM <= 3.4, `T2 totalLengthM ${s2.totalLengthM} > 3.40`);
-  assert.equal(s2.winders, 0);
-  assert.equal(s2.openRiser, true);
-  approxEqual(s2.zStart, 5.2);
-  approxEqual(s2.zEnd, 8.6);
+test('2. Stairs T1->T2 (19 risers) and T2->T3 (19 risers) pass TCVN 9411 in Bay 2 (5.00..8.80) with 0 winders', () => {
+  for (const s of [STAIRS.t1ToT2, STAIRS.t2ToT3]) {
+    assert.equal(s.risers, 19);
+    assert.ok(s.riserHeightM <= 0.19, `${s.id} riserHeightM ${s.riserHeightM} > 0.19`);
+    assert.ok(s.treadDepthM >= 0.25, `${s.id} treadDepthM ${s.treadDepthM} < 0.25`);
+    assert.equal(s.treadsPerFlight, 8);
+    assert.equal(s.hasMidStep, true);
+    assert.equal(s.winders, 0);
+    assert.equal(s.openRiser, true);
+    approxEqual(s.zStart, 5.0);
+    approxEqual(s.zEnd, 8.8);
+    approxEqual(s.midLandingZStart, 5.0);
+    approxEqual(s.midLandingZEnd, 5.9);
+    approxEqual(s.flightZStart, 5.9);
+    approxEqual(s.flightZEnd, 7.9);
+    approxEqual(s.topLandingZStart, 7.9);
+    approxEqual(s.topLandingZEnd, 8.8);
+    approxEqual(s.westFlightWidthM + s.railingGapM + s.eastFlightWidthM, s.totalWidthM);
+  }
 });
 
 test('3. Every study desk has depth >= 0.60 m AND >= 0.85 m clear chair space to any bed or wall', () => {
@@ -155,7 +153,7 @@ test('3. Every study desk has depth >= 0.60 m AND >= 0.85 m clear chair space to
   }
 });
 
-test('4. Master bed >= 0.55 m clearance; shared Z=5.20 WC plumbing stack; Master WC & Ground WC door directions', () => {
+test('4. Master bed >= 0.55 m clearance; shared Z=5.00 WC plumbing stack; Master WC & Ground WC door directions', () => {
   const masterBed = FURNITURE_ITEMS.find((f) => f.id === 't2-master-bed');
   assert.ok(masterBed, 'Master bed must exist');
 
@@ -171,20 +169,20 @@ test('4. Master bed >= 0.55 m clearance; shared Z=5.20 WC plumbing stack; Master
   const eastFootClearance = masterWcWestWall.x - (masterBed.x + masterBed.w);
   assert.ok(eastFootClearance >= 0.55 - 1e-6, `Master bed foot clearance ${eastFootClearance} < 0.55 m`);
 
-  // North clearance to Bay 1-2 wall Z=5.09..5.20
+  // North clearance to Bay 1-2 wall Z=4.89..5.00
   const bay12Wall = WALL_SEGMENTS.find((w) => w.id === 'w-t2-bay1-2');
   assert.ok(bay12Wall);
   const northClearance = bay12Wall.z - (masterBed.z + masterBed.d);
   assert.ok(northClearance >= 0.55 - 1e-6, `Master bed North clearance ${northClearance} < 0.55 m`);
 
-  // Shared plumbing stack at Z = 5.20 on East wall (Master WC Z=3.35..5.09, Common WC Z=5.20..6.80)
+  // Shared plumbing stack at Z = 5.00 on East wall (Master WC Z=3.20..4.89, Common WC Z=5.00..6.80)
   const masterWc = ROOMS_BY_FLOOR.T2.find((r) => r.id === 't2-master-wc');
   const commonWc = ROOMS_BY_FLOOR.T2.find((r) => r.id === 't2-wc-common');
   assert.ok(masterWc && commonWc);
   approxEqual(masterWc.x + masterWc.w, 4.3);
   approxEqual(commonWc.x + commonWc.w, 4.3);
-  assert.ok(masterWc.z + masterWc.d <= 5.2 && commonWc.z >= 5.2);
-  approxEqual(commonWc.z, 5.2);
+  assert.ok(masterWc.z + masterWc.d <= 5.0 && commonWc.z >= 5.0);
+  approxEqual(commonWc.z, 5.0);
 
   // Master WC door opens East into Master WC (X=2.95..3.65, Z=4.20..4.90, north of bed Z=3.50)
   // and must NEVER overlap d-t2-master swing arc or Master WC fixtures
@@ -228,7 +226,7 @@ test('4. Master bed >= 0.55 m clearance; shared Z=5.20 WC plumbing stack; Master
   assert.notEqual(groundWcDoor.opensInto, 't1-kitchen');
 });
 
-test('5. Every door & window references a valid wallId within wall bounds; T2 Bay 5 void over T1 garden; T3 tank y >= 10.0', () => {
+test('5. Every door & window references a valid wallId within wall bounds; T2 Bay 5 void over T1 garden; T3 tank y >= 9.80', () => {
   assert.ok(DOOR_OPENINGS.length >= 10);
   assert.ok(WINDOW_OPENINGS.length >= 4);
 
@@ -266,17 +264,17 @@ test('5. Every door & window references a valid wallId within wall bounds; T2 Ba
   assert.ok(t1Garden && t2Bay5Void, 'T2 Bay 5 open-to-sky cutout over T1 rear garden must exist');
   assert.ok(rectsOverlap(t1Garden, t2Bay5Void), 'T2 Bay 5 void must sit over T1 rear garden');
 
-  // T3 elevated water tank at y >= 10.0
+  // T3 elevated water tank at y >= 9.80
   const tank = FURNITURE_ITEMS.find((f) => f.id === 't3-water-tank');
   assert.ok(tank, 'Water tank must exist');
-  assert.ok(tank.y >= 10.0, `Water tank y=${tank.y} must be >= 10.0 m`);
+  assert.ok(tank.y >= 9.8, `Water tank y=${tank.y} must be >= 9.80 m`);
 
-  // Skylight enlarged to 2.00 x 2.20 = 4.40 m2
-  approxEqual(SKYLIGHT.widthX * SKYLIGHT.depthZ, 4.4);
-  approxEqual(SKYLIGHT.areaM2, 4.4);
+  // Skylight enlarged to 2.20 x 2.20 = 4.84 m2
+  approxEqual(SKYLIGHT.widthX * SKYLIGHT.depthZ, 4.84);
+  approxEqual(SKYLIGHT.areaM2, 4.84);
   assert.equal(PHU_LY_LATITUDE, 20.5);
-  assert.equal(ELEVATIONS.tumRoof.y, 10.0);
-  assert.equal(ELEVATIONS.skylightGlass.y, 10.35);
+  assert.equal(ELEVATIONS.tumRoof.y, 9.8);
+  assert.equal(ELEVATIONS.skylightGlass.y, 10.15);
   assert.ok(HOUSE_SPEC.structuralReserve.reserveCapacity.includes('3 tầng'));
   assert.ok(AREA_SUMMARY.length > 0 && CONFLICT_RESOLUTIONS.length >= 6 && MATERIAL_PALETTE.length > 0);
 });
@@ -307,5 +305,83 @@ test('6. All furniture items have positive dims, valid rooms, lot bounds (0.20..
         `Furniture ${item.id} (${item.floor}) overlaps wall ${wall.id}`,
       );
     }
+  }
+});
+
+test('7. SLAB_CUTOUTS on T2 & T3 NEVER cut into Z=7.90..8.80 (solid top landing exists)', () => {
+  const topLandingZone = { x: 0.2, z: 7.9, w: 2.84, d: 0.9 };
+  for (const floor of ['T2', 'T3']) {
+    const stairCutout = SLAB_CUTOUTS.find(
+      (c) => c.floor === floor && c.level === 'floor' && c.z >= 5.0 && c.z < 8.8,
+    );
+    assert.ok(stairCutout, `Missing ${floor} stair cutout`);
+    approxEqual(stairCutout.z, 5.0);
+    approxEqual(stairCutout.z + stairCutout.d, 7.9);
+    assert.ok(
+      !rectsOverlap(stairCutout, topLandingZone),
+      `${floor} stair cutout ${stairCutout.id} cuts into Z=7.90..8.80 top landing`,
+    );
+  }
+  // T3 roof skylight also stays within Z < 7.90 so top landing stays sheltered and solid
+  const roofSkylightCut = SLAB_CUTOUTS.find((c) => c.id === 'cutout-t3-skylight-roof');
+  assert.ok(roofSkylightCut);
+  assert.ok(roofSkylightCut.z + roofSkylightCut.d <= 7.9 + 1e-6);
+});
+
+test('8. ZERO WALL_SEGMENTS intersect the stair top-landing transition (X=0.20..3.04, Z=7.90..8.69 clear exit)', () => {
+  // Flight 2 arrives at Z=7.90; Bay 2/3 partition wall sits at Z=8.69..8.80 with doors into PN2 & Worship.
+  // Therefore the entire top-landing exit transition X=0.20..3.04, Z=7.90..8.69 must be 100% free of walls.
+  const topLandingExitRect = { x: 0.2, z: 7.9, w: 2.84, d: 0.79 };
+  for (const floor of ['T2', 'T3']) {
+    const floorWalls = WALL_SEGMENTS.filter((w) => w.floor === floor);
+    for (const wall of floorWalls) {
+      assert.ok(
+        !rectsOverlap(topLandingExitRect, wall),
+        `${floor} wall ${wall.id} blocks stair top-landing transition at Z=7.90..8.69`,
+      );
+    }
+  }
+});
+
+test('9. Headroom above Flight 1 start (Z < 7.90) is inside SLAB_CUTOUTS with >= 2.20 m clear height', () => {
+  const checks = [
+    {
+      stair: STAIRS.t1ToT2,
+      upperFloor: 'T2',
+      floorToFloorH: ELEVATIONS.t1.floorToFloorHeight ?? 3.5,
+    },
+    {
+      stair: STAIRS.t2ToT3,
+      upperFloor: 'T3',
+      floorToFloorH: ELEVATIONS.t2.floorToFloorHeight ?? 3.3,
+    },
+  ];
+  const slabThickness = 0.16;
+
+  for (const { stair, upperFloor, floorToFloorH } of checks) {
+    const upperCutout = SLAB_CUTOUTS.find(
+      (c) => c.floor === upperFloor && c.level === 'floor' && c.z >= 5.0 && c.z < 8.8,
+    );
+    assert.ok(upperCutout, `Expected stair cutout on ${upperFloor}`);
+
+    // Flight 1 (West X=0.20..1.10) spans Z=5.90..7.90 and is completely inside upperCutout
+    const flight1Box = {
+      x: stair.xStart,
+      z: stair.flightZStart,
+      w: stair.westFlightWidthM,
+      d: stair.flightZEnd - stair.flightZStart,
+    };
+    assert.ok(flight1Box.x >= upperCutout.x - 1e-6);
+    assert.ok(flight1Box.x + flight1Box.w <= upperCutout.x + upperCutout.w + 1e-6);
+    assert.ok(flight1Box.z >= upperCutout.z - 1e-6);
+    assert.ok(flight1Box.z + flight1Box.d <= upperCutout.z + upperCutout.d + 1e-6);
+
+    // Clear headroom at Flight 1 start threshold (Z=7.90, standing at floor level) and step 1
+    const headroomAtThreshold = floorToFloorH - slabThickness;
+    const headroomAtStep1 = floorToFloorH - stair.riserHeightM - slabThickness;
+    assert.ok(
+      headroomAtThreshold >= 2.2 && headroomAtStep1 >= 2.2,
+      `${stair.id} headroom ${headroomAtStep1.toFixed(2)} m < 2.20 m`,
+    );
   }
 });

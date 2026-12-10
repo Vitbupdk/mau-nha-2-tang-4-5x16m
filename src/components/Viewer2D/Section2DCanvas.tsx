@@ -25,7 +25,7 @@ export interface Section2DCanvasProps {
 const SCALE = 100; // 1 m = 100 SVG units
 const TOP_Y_M = 12.1;
 const X_CUT_AA = 2.15;
-const Z_CUT_BB = HOUSE_SPEC.t2CoreCrossSectionX.cutZ; // 6.90 m
+const Z_CUT_BB = HOUSE_SPEC.t2CoreCrossSectionX.cutZ; // 6.92 m
 
 interface CutOpeningSpan {
   key: string;
@@ -278,31 +278,28 @@ function renderSectionAA(showFurniture: boolean, showWindSun: boolean): React.Re
   const t2LoggiaRearParapet = WALL_SEGMENTS.find((w) => w.id === 'w-t2-loggia-rear-parapet');
   const tankItem = FURNITURE_ITEMS.find((f) => f.id === 't3-water-tank');
 
-  // Open-riser floating stair steps (T1 -> T2, 21 risers in Bay 2 Z=5.20..8.60)
-  const t1StepsFirst = Array.from({ length: s1.treadsPerFlight }, (_, i) => {
-    const z0 = s1.zStart + i * s1.treadDepthM;
-    const y1 = (i + 1) * s1.riserHeightM;
-    return { z0, z1: z0 + s1.treadDepthM, y1 };
-  });
-  const t1LandingY = (s1.treadsPerFlight + 1) * s1.riserHeightM;
-  const t1StepsSecond = Array.from({ length: s1.treadsPerFlight }, (_, i) => {
-    const z0 = s1.zStart + s1.treadsLengthM - i * s1.treadDepthM;
-    const y1 = t1LandingY + (i + 1) * s1.riserHeightM;
-    return { z0, z1: z0 - s1.treadDepthM, y1 };
-  });
+  // Open-riser floating stair steps (T1 -> T2, 19 risers in Bay 2 Z=5.00..8.80):
+  // Flight 1 (West, dashed behind) rises Right->Left (Z=7.90 -> 5.90)
+  // Mid-landing at LEFT (Z=5.00..5.90): West 9h, East 10h (1 straight step)
+  // Flight 2 (East, solid) rises Left->Right (Z=5.90 -> 7.90) onto concrete Top Landing (Z=7.90..8.80)
+  const buildSectionStairData = (s: typeof s1, baseY: number) => {
+    const flight1 = Array.from({ length: s.treadsPerFlight }, (_, i) => {
+      const z0 = s.flightZEnd - i * s.treadDepthM;
+      const y1 = baseY + (i + 1) * s.riserHeightM;
+      return { z0, z1: z0 - s.treadDepthM, y1 };
+    });
+    const westMidY = baseY + (s.treadsPerFlight + 1) * s.riserHeightM; // 9h
+    const eastMidY = baseY + (s.treadsPerFlight + 2) * s.riserHeightM; // 10h
+    const flight2 = Array.from({ length: s.treadsPerFlight }, (_, i) => {
+      const z0 = s.flightZStart + i * s.treadDepthM;
+      const y1 = baseY + (s.treadsPerFlight + 3 + i) * s.riserHeightM; // 11h..18h
+      return { z0, z1: z0 + s.treadDepthM, y1 };
+    });
+    return { flight1, westMidY, eastMidY, flight2, topY: baseY + s.totalRiseM };
+  };
 
-  // Open-riser floating stair steps (T2 -> T3, 19 risers in Bay 2 Z=5.20..8.60)
-  const t2StepsFirst = Array.from({ length: s2.treadsPerFlight }, (_, i) => {
-    const z0 = s2.zStart + i * s2.treadDepthM;
-    const y1 = ELEVATIONS.t2.y + (i + 1) * s2.riserHeightM;
-    return { z0, z1: z0 + s2.treadDepthM, y1 };
-  });
-  const t2LandingY = ELEVATIONS.t2.y + (s2.treadsPerFlight + 1) * s2.riserHeightM;
-  const t2StepsSecond = Array.from({ length: s2.treadsPerFlight }, (_, i) => {
-    const z0 = s2.zStart + s2.treadsLengthM - i * s2.treadDepthM;
-    const y1 = t2LandingY + (i + 1) * s2.riserHeightM;
-    return { z0, z1: z0 - s2.treadDepthM, y1 };
-  });
+  const stair1 = buildSectionStairData(s1, ELEVATIONS.t1.y);
+  const stair2 = buildSectionStairData(s2, ELEVATIONS.t2.y);
 
   const zGrid = [
     { label: '1', z: 0.0 },
@@ -319,10 +316,10 @@ function renderSectionAA(showFurniture: boolean, showWindSun: boolean): React.Re
   return (
     <g>
       <text x={s(8.0)} y={sy(12.3)} textAnchor="middle" fontSize={16} fontWeight={800} fill="var(--cad-ink)">
-        KT-04 · MẶT CẮT DỌC A–A′ (GIẾNG TRỜI KHOANG 2 · THANG HỞ CỔ · VƯỜN SAU THÔNG TRỜI)
+        KT-04 · MẶT CẮT DỌC A–A′ (GIẾNG TRỜI KHOANG 2 · THANG HỞ CỔ · CHIẾU TỚI THỰC)
       </text>
       <text x={s(8.0)} y={sy(11.98)} textAnchor="middle" fontSize={11} fill="var(--cad-ink-muted)">
-        Trục dọc 16,00 m: Mặt tiền Nam (trái) → Khoang 2 Thang hở cổ 21+19 bậc &amp; Giếng trời 4,40 m² → Vườn sau thông trời &amp; Bồn 1.000L (+10,00 m)
+        Trục dọc 16,00 m: Mặt tiền Nam (trái) → Khoang 2 Thang 19+19 bậc &amp; Chiếu tới BTCT Z=7,90..8,80 + Giếng trời 4,84 m² → Vườn sau &amp; Bồn 1.000L (+9,80 m)
       </text>
 
       {/* Grid lines 1..6 from BAYS */}
@@ -348,7 +345,7 @@ function renderSectionAA(showFurniture: boolean, showWindSun: boolean): React.Re
       <rect x={s(-1.0)} y={sy(-0.2)} width={s(17.8)} height={s(0.45)} fill="url(#hatch-earth)" opacity={0.6} />
       <line x1={s(-1.0)} y1={sy(-0.2)} x2={s(0.0)} y2={sy(-0.2)} stroke="var(--cad-ink)" strokeWidth={2.2} />
 
-      {/* Bay 2 Enlarged Skylight shaft highlight (Z=5.80..8.00) */}
+      {/* Bay 2 Enlarged Skylight shaft highlight (Z=5.40..7.60) */}
       <rect
         x={s(SKYLIGHT.zStart)}
         y={sy(ELEVATIONS.skylightGlass.y)}
@@ -361,9 +358,9 @@ function renderSectionAA(showFurniture: boolean, showWindSun: boolean): React.Re
       {/* Bay 5 Rear Garden open-to-sky shaft highlight (Z=14.50..15.80) */}
       <rect
         x={s(14.5)}
-        y={sy(10.0)}
+        y={sy(9.8)}
         width={s(1.3)}
-        height={sy(0.0) - sy(10.0)}
+        height={sy(0.0) - sy(9.8)}
         fill="var(--cad-sky-glass)"
         opacity={0.2}
       />
@@ -371,20 +368,20 @@ function renderSectionAA(showFurniture: boolean, showWindSun: boolean): React.Re
       {/* T1 Slab (Y=0.00 down to -0.20) */}
       <rect x={s(0.0)} y={sy(0.0)} width={s(16.0)} height={s(0.2)} fill="var(--cad-slab)" stroke="var(--cad-ink)" strokeWidth={1.6} />
 
-      {/* T2 Floor Slab (Y=3.60) driven by SLAB_CUTOUTS */}
+      {/* T2 Floor Slab (Y=3.50) driven by SLAB_CUTOUTS — solid top landing at Z=7.90..8.80! */}
       <rect
         x={s(0.0)}
         y={sy(ELEVATIONS.t2.y)}
-        width={s(t2StairVoid ? t2StairVoid.z : 5.2)}
+        width={s(t2StairVoid ? t2StairVoid.z : 5.0)}
         height={s(slabThick)}
         fill="var(--cad-slab)"
         stroke="var(--cad-ink)"
         strokeWidth={1.6}
       />
       <rect
-        x={s(t2StairVoid ? t2StairVoid.z + t2StairVoid.d : 8.6)}
+        x={s(t2StairVoid ? t2StairVoid.z + t2StairVoid.d : 7.9)}
         y={sy(ELEVATIONS.t2.y)}
-        width={s((t2Bay5Void ? t2Bay5Void.z : 14.5) - (t2StairVoid ? t2StairVoid.z + t2StairVoid.d : 8.6))}
+        width={s((t2Bay5Void ? t2Bay5Void.z : 14.5) - (t2StairVoid ? t2StairVoid.z + t2StairVoid.d : 7.9))}
         height={s(slabThick)}
         fill="var(--cad-slab)"
         stroke="var(--cad-ink)"
@@ -414,68 +411,68 @@ function renderSectionAA(showFurniture: boolean, showWindSun: boolean): React.Re
         />
       )}
 
-      {/* T3 / Tum Floor Slab (Y=7.00) driven by SLAB_CUTOUTS */}
+      {/* T3 / Tum Floor Slab (Y=6.80) driven by SLAB_CUTOUTS — solid top landing at Z=7.90..8.80! */}
       <rect
         x={s(0.0)}
         y={sy(ELEVATIONS.t3.y)}
-        width={s(t3StairVoid ? t3StairVoid.z : 5.2)}
+        width={s(t3StairVoid ? t3StairVoid.z : 5.0)}
         height={s(slabThick)}
         fill="var(--cad-slab)"
         stroke="var(--cad-ink)"
         strokeWidth={1.6}
       />
       <rect
-        x={s(t3StairVoid ? t3StairVoid.z + t3StairVoid.d : 8.6)}
+        x={s(t3StairVoid ? t3StairVoid.z + t3StairVoid.d : 7.9)}
         y={sy(ELEVATIONS.t3.y)}
-        width={s(14.5 - (t3StairVoid ? t3StairVoid.z + t3StairVoid.d : 8.6))}
+        width={s(14.5 - (t3StairVoid ? t3StairVoid.z + t3StairVoid.d : 7.9))}
         height={s(slabThick)}
         fill="var(--cad-slab)"
         stroke="var(--cad-ink)"
         strokeWidth={1.6}
       />
 
-      {/* Pergola overhead on T3 Front Terrace (Z=0.20..5.20) */}
-      <rect x={s(0.2)} y={sy(9.65)} width={s(5.0)} height={s(0.18)} fill="#92623a" opacity={0.8} stroke="var(--cad-ink)" strokeWidth={1} />
-      <rect x={s(0.2)} y={sy(9.65)} width={s(0.14)} height={s(2.65)} fill="#92623a" opacity={0.8} />
+      {/* Pergola overhead on T3 Front Terrace (Z=0.20..4.89) */}
+      <rect x={s(0.2)} y={sy(9.48)} width={s(4.69)} height={s(0.18)} fill="#92623a" opacity={0.8} stroke="var(--cad-ink)" strokeWidth={1} />
+      <rect x={s(0.2)} y={sy(9.48)} width={s(0.14)} height={s(2.68)} fill="#92623a" opacity={0.8} />
 
-      {/* Tum BTCT Roof Slab (Y=10.00) over Bay 2 + Bay 3 (Z=5.20..11.50), cut at SKYLIGHT (Z=5.80..8.00) */}
-      <rect x={s(5.2)} y={sy(ELEVATIONS.tumRoof.y)} width={s(SKYLIGHT.zStart - 5.2)} height={s(slabThick)} fill="var(--cad-slab)" stroke="var(--cad-ink)" strokeWidth={1.6} />
-      <rect x={s(SKYLIGHT.zEnd)} y={sy(ELEVATIONS.tumRoof.y)} width={s(11.5 - SKYLIGHT.zEnd)} height={s(slabThick)} fill="var(--cad-slab)" stroke="var(--cad-ink)" strokeWidth={1.6} />
+      {/* Tum BTCT Roof Slab (Y=9.80) over Bay 2 + Bay 3 (Z=5.00..11.60), cut at SKYLIGHT (Z=5.40..7.60) */}
+      <rect x={s(5.0)} y={sy(ELEVATIONS.tumRoof.y)} width={s(SKYLIGHT.zStart - 5.0)} height={s(slabThick)} fill="var(--cad-slab)" stroke="var(--cad-ink)" strokeWidth={1.6} />
+      <rect x={s(SKYLIGHT.zEnd)} y={sy(ELEVATIONS.tumRoof.y)} width={s(11.6 - SKYLIGHT.zEnd)} height={s(slabThick)} fill="var(--cad-slab)" stroke="var(--cad-ink)" strokeWidth={1.6} />
       {/* XPS thermal insulation layer on Tum roof */}
-      <rect x={s(5.2)} y={sy(10.08)} width={s(SKYLIGHT.zStart - 5.2)} height={s(0.08)} fill="#fbbf24" opacity={0.5} stroke="var(--cad-ink)" strokeWidth={0.8} />
-      <rect x={s(SKYLIGHT.zEnd)} y={sy(10.08)} width={s(11.5 - SKYLIGHT.zEnd)} height={s(0.08)} fill="#fbbf24" opacity={0.5} stroke="var(--cad-ink)" strokeWidth={0.8} />
+      <rect x={s(5.0)} y={sy(9.88)} width={s(SKYLIGHT.zStart - 5.0)} height={s(0.08)} fill="#fbbf24" opacity={0.5} stroke="var(--cad-ink)" strokeWidth={0.8} />
+      <rect x={s(SKYLIGHT.zEnd)} y={sy(9.88)} width={s(11.6 - SKYLIGHT.zEnd)} height={s(0.08)} fill="#fbbf24" opacity={0.5} stroke="var(--cad-ink)" strokeWidth={0.8} />
 
-      {/* Elevated Technical Roof Slab in Bay 4 (Y=+10.00 m, Z=12.80..14.50) supporting 1,000L Water Tank */}
+      {/* Elevated Technical Roof Slab in Bay 4 (Y=+9.80 m, Z=12.80..14.50) supporting 1,000L Water Tank */}
       <rect x={s(12.8)} y={sy(ELEVATIONS.tumRoof.y)} width={s(1.7)} height={s(slabThick)} fill="var(--cad-slab)" stroke="var(--cad-ink)" strokeWidth={1.6} />
-      <line x1={s(12.85)} y1={sy(7.0)} x2={s(12.85)} y2={sy(9.86)} stroke="var(--cad-ink)" strokeWidth={1.3} strokeDasharray="5 3" />
+      <line x1={s(12.85)} y1={sy(6.8)} x2={s(12.85)} y2={sy(9.66)} stroke="var(--cad-ink)" strokeWidth={1.3} strokeDasharray="5 3" />
 
-      {/* Enlarged Skylight Curb (+10.35 m, 2.00 x 2.20 m = 4.40 m2) & Operable Winter-Seal Dampers + Storm Louvers */}
+      {/* Enlarged Skylight Curb (+10.15 m, 2.20 x 2.20 m = 4.84 m2) & Operable Winter-Seal Dampers + Storm Louvers */}
       <rect x={s(SKYLIGHT.zStart - 0.14)} y={sy(ELEVATIONS.skylightGlass.y)} width={s(0.14)} height={s(SKYLIGHT.curbHeightM)} fill="var(--cad-wall-ext)" stroke="var(--cad-ink)" strokeWidth={1.2} />
       <rect x={s(SKYLIGHT.zEnd)} y={sy(ELEVATIONS.skylightGlass.y)} width={s(0.14)} height={s(SKYLIGHT.curbHeightM)} fill="var(--cad-wall-ext)" stroke="var(--cad-ink)" strokeWidth={1.2} />
       {[0, 1, 2].map((i) => (
         <g key={`aa-sky-lv-${i}`}>
-          <line x1={s(SKYLIGHT.zStart - 0.14)} y1={sy(10.1 + i * 0.08)} x2={s(SKYLIGHT.zStart)} y2={sy(10.14 + i * 0.08)} stroke="var(--cad-wind)" strokeWidth={2} />
-          <line x1={s(SKYLIGHT.zEnd)} y1={sy(10.14 + i * 0.08)} x2={s(SKYLIGHT.zEnd + 0.14)} y2={sy(10.1 + i * 0.08)} stroke="var(--cad-wind)" strokeWidth={2} />
+          <line x1={s(SKYLIGHT.zStart - 0.14)} y1={sy(9.9 + i * 0.08)} x2={s(SKYLIGHT.zStart)} y2={sy(9.94 + i * 0.08)} stroke="var(--cad-wind)" strokeWidth={2} />
+          <line x1={s(SKYLIGHT.zEnd)} y1={sy(9.94 + i * 0.08)} x2={s(SKYLIGHT.zEnd + 0.14)} y2={sy(9.9 + i * 0.08)} stroke="var(--cad-wind)" strokeWidth={2} />
         </g>
       ))}
-      <rect x={s(SKYLIGHT.zStart - 0.2)} y={sy(10.42)} width={s(SKYLIGHT.depthZ + 0.4)} height={s(0.07)} fill="var(--cad-glass)" stroke="var(--cad-sky-stroke)" strokeWidth={1.6} />
-      <text x={s((SKYLIGHT.zStart + SKYLIGHT.zEnd) / 2)} y={sy(10.65)} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--cad-sky-stroke)">
-        GIẾNG TRỜI 4,40 m² (VAN KÍN MÙA ĐÔNG)
+      <rect x={s(SKYLIGHT.zStart - 0.2)} y={sy(10.22)} width={s(SKYLIGHT.depthZ + 0.4)} height={s(0.07)} fill="var(--cad-glass)" stroke="var(--cad-sky-stroke)" strokeWidth={1.6} />
+      <text x={s((SKYLIGHT.zStart + SKYLIGHT.zEnd) / 2)} y={sy(10.45)} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--cad-sky-stroke)">
+        GIẾNG TRỜI 4,84 m² (VAN KÍN MÙA ĐÔNG)
       </text>
 
-      {/* Solar PV Panels tilted 12 deg facing South on Bay 3 Worship Roof (Z=8.60..11.50) */}
+      {/* Solar PV Panels tilted 12 deg facing South on Bay 3 Worship Roof (Z=8.80..11.60) */}
       <g>
-        <line x1={s(8.75)} y1={sy(ELEVATIONS.solarPv.yMin)} x2={s(11.35)} y2={sy(ELEVATIONS.solarPv.yMax)} stroke="#1d4ed8" strokeWidth={6} strokeLinecap="round" />
-        <line x1={s(8.95)} y1={sy(10.08)} x2={s(8.95)} y2={sy(10.18)} stroke="var(--cad-ink)" strokeWidth={2} />
-        <line x1={s(11.15)} y1={sy(10.08)} x2={s(11.15)} y2={sy(10.7)} stroke="var(--cad-ink)" strokeWidth={2} />
-        <text x={s(10.05)} y={sy(10.95)} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="#1d4ed8">
+        <line x1={s(8.95)} y1={sy(ELEVATIONS.solarPv.yMin)} x2={s(11.45)} y2={sy(ELEVATIONS.solarPv.yMax)} stroke="#1d4ed8" strokeWidth={6} strokeLinecap="round" />
+        <line x1={s(9.15)} y1={sy(9.88)} x2={s(9.15)} y2={sy(9.98)} stroke="var(--cad-ink)" strokeWidth={2} />
+        <line x1={s(11.25)} y1={sy(9.88)} x2={s(11.25)} y2={sy(10.5)} stroke="var(--cad-ink)" strokeWidth={2} />
+        <text x={s(10.2)} y={sy(10.75)} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="#1d4ed8">
           PIN NLMT 12° HƯỚNG NAM
         </text>
       </g>
 
-      {/* Laundry translucent sloped canopy roof (Z=11.50..12.80 up to elevated tank slab) */}
+      {/* Laundry translucent sloped canopy roof (Z=11.60..12.80 up to elevated tank slab) */}
       <polygon
-        points={`${s(11.5)},${sy(9.85)} ${s(12.8)},${sy(9.68)} ${s(12.8)},${sy(9.75)} ${s(11.5)},${sy(9.92)}`}
+        points={`${s(11.6)},${sy(9.65)} ${s(12.8)},${sy(9.48)} ${s(12.8)},${sy(9.55)} ${s(11.6)},${sy(9.72)}`}
         fill="var(--cad-glass)"
         stroke="var(--cad-glass-stroke)"
         strokeWidth={1.4}
@@ -484,93 +481,93 @@ function renderSectionAA(showFurniture: boolean, showWindSun: boolean): React.Re
       {/* T1/T2/T3 Walls, Parapets & Openings intersecting X_CUT = 2.15 directly from SSOT */}
       {aaCutWalls.map((w) => renderSectionCutWall(w, 'x', X_CUT_AA, 'aa'))}
 
-      {/* Open-Riser Floating Steel-Stringer Oak Stairs T1 -> T2 (21 risers, Bay 2 Z=5.20..8.60) */}
-      <g className="cad-stair-sec">
-        {/* Slim steel stringer diagonal */}
-        <line
-          x1={s(s1.zStart)}
-          y1={sy(0.05)}
-          x2={s(s1.zStart + s1.treadsLengthM)}
-          y2={sy(t1LandingY - 0.12)}
-          stroke="#475569"
-          strokeWidth={3}
-        />
-        {t1StepsFirst.map((st, idx) => (
+      {/* Open-Riser Floating Steel-Stringer Oak Stairs T1 -> T2 & T2 -> T3 (19 risers each, Z=5.00..8.80) */}
+      {[
+        { spec: s1, data: stair1, baseY: ELEVATIONS.t1.y, key: 's1' },
+        { spec: s2, data: stair2, baseY: ELEVATIONS.t2.y, key: 's2' },
+      ].map(({ spec, data, baseY, key }) => (
+        <g key={`aa-${key}`} className="cad-stair-sec">
+          {/* Flight 1 (West, dashed behind) rising Right->Left (Z=7.90 -> 5.90) */}
           <line
-            key={`aa-s1a-${idx}`}
-            x1={s(st.z0)}
-            y1={sy(st.y1)}
-            x2={s(st.z1)}
-            y2={sy(st.y1)}
-            stroke="var(--cad-ink)"
-            strokeWidth={2.6}
+            x1={s(spec.flightZEnd)}
+            y1={sy(baseY + 0.05)}
+            x2={s(spec.flightZStart)}
+            y2={sy(data.westMidY - 0.1)}
+            stroke="#64748b"
+            strokeWidth={2.2}
+            strokeDasharray="5 3"
           />
-        ))}
-        <rect x={s(s1.zStart + s1.treadsLengthM)} y={sy(t1LandingY)} width={s(s1.landingLengthM)} height={s(0.12)} fill="var(--cad-slab)" stroke="var(--cad-ink)" strokeWidth={1.3} />
-        {t1StepsSecond.map((st, idx) => (
-          <line
-            key={`aa-s1b-${idx}`}
-            x1={s(st.z0)}
-            y1={sy(st.y1)}
-            x2={s(st.z1)}
-            y2={sy(st.y1)}
-            stroke="var(--cad-ink-muted)"
-            strokeWidth={2}
-            strokeDasharray="4 3"
-          />
-        ))}
-      </g>
+          {data.flight1.map((st, idx) => (
+            <line
+              key={`aa-${key}-f1-${idx}`}
+              x1={s(st.z0)}
+              y1={sy(st.y1)}
+              x2={s(st.z1)}
+              y2={sy(st.y1)}
+              stroke="var(--cad-ink-muted)"
+              strokeWidth={2}
+              strokeDasharray="4 3"
+            />
+          ))}
 
-      {/* Open-Riser Floating Steel-Stringer Oak Stairs T2 -> T3 (19 risers, Bay 2 Z=5.20..8.60) */}
-      <g className="cad-stair-sec">
-        <line
-          x1={s(s2.zStart)}
-          y1={sy(3.65)}
-          x2={s(s2.zStart + s2.treadsLengthM)}
-          y2={sy(t2LandingY - 0.12)}
-          stroke="#475569"
-          strokeWidth={3}
-        />
-        {t2StepsFirst.map((st, idx) => (
-          <line
-            key={`aa-s2a-${idx}`}
-            x1={s(st.z0)}
-            y1={sy(st.y1)}
-            x2={s(st.z1)}
-            y2={sy(st.y1)}
-            stroke="var(--cad-ink)"
-            strokeWidth={2.6}
-          />
-        ))}
-        <rect x={s(s2.zStart + s2.treadsLengthM)} y={sy(t2LandingY)} width={s(s2.landingLengthM)} height={s(0.12)} fill="var(--cad-slab)" stroke="var(--cad-ink)" strokeWidth={1.3} />
-        {t2StepsSecond.map((st, idx) => (
-          <line
-            key={`aa-s2b-${idx}`}
-            x1={s(st.z0)}
-            y1={sy(st.y1)}
-            x2={s(st.z1)}
-            y2={sy(st.y1)}
+          {/* Mid-landing at LEFT (Z=5.00..5.90): West half (9h) + East half (10h) */}
+          <rect
+            x={s(spec.midLandingZStart)}
+            y={sy(data.westMidY)}
+            width={s(spec.landingLengthM)}
+            height={s(0.08)}
+            fill="var(--cad-slab)"
             stroke="var(--cad-ink-muted)"
-            strokeWidth={2}
-            strokeDasharray="4 3"
+            strokeWidth={1.1}
+            strokeDasharray="4 2"
           />
-        ))}
-      </g>
+          <rect
+            x={s(spec.midLandingZStart)}
+            y={sy(data.eastMidY)}
+            width={s(spec.landingLengthM)}
+            height={s(0.1)}
+            fill="var(--cad-slab)"
+            stroke="var(--cad-ink)"
+            strokeWidth={1.3}
+          />
 
-      {/* Optional simplified section furniture (V2-A positions) */}
+          {/* Flight 2 (East, solid) rising Left->Right (Z=5.90 -> 7.90) onto concrete Top Landing slab (Z=7.90..8.80) */}
+          <line
+            x1={s(spec.flightZStart)}
+            y1={sy(data.eastMidY + spec.riserHeightM - 0.12)}
+            x2={s(spec.flightZEnd)}
+            y2={sy(data.topY - 0.12)}
+            stroke="#475569"
+            strokeWidth={3}
+          />
+          {data.flight2.map((st, idx) => (
+            <line
+              key={`aa-${key}-f2-${idx}`}
+              x1={s(st.z0)}
+              y1={sy(st.y1)}
+              x2={s(st.z1)}
+              y2={sy(st.y1)}
+              stroke="var(--cad-ink)"
+              strokeWidth={2.6}
+            />
+          ))}
+        </g>
+      ))}
+
+      {/* Optional simplified section furniture (V2-B positions) */}
       {showFurniture && (
         <g opacity={0.8} fill="var(--cad-furn-fill)" stroke="var(--cad-furn-stroke)" strokeWidth={1.2}>
-          <rect x={s(0.35)} y={sy(1.08)} width={s(1.1)} height={s(1.08)} rx={8} />
-          <rect x={s(2.05)} y={sy(0.78)} width={s(2.55)} height={s(0.78)} rx={3} />
-          <rect x={s(5.85)} y={sy(0.3)} width={s(2.2)} height={s(0.3)} fill="var(--cad-plant-fill)" stroke="var(--cad-plant-stroke)" />
-          <rect x={s(9.2)} y={sy(0.75)} width={s(1.8)} height={s(0.75)} />
-          <rect x={s(12.3)} y={sy(0.85)} width={s(2.08)} height={s(0.85)} fill="var(--cad-kitchen-fill)" />
-          <rect x={s(1.7)} y={sy(4.15)} width={s(1.8)} height={s(0.55)} rx={2} />
-          <rect x={s(9.48)} y={sy(4.12)} width={s(1.9)} height={s(0.52)} rx={2} />
-          <rect x={s(11.8)} y={sy(5.35)} width={s(2.0)} height={s(1.75)} rx={2} />
-          <rect x={s(1.8)} y={sy(7.72)} width={s(1.2)} height={s(0.72)} />
-          <rect x={s(10.75)} y={sy(8.27)} width={s(0.6)} height={s(1.27)} fill="var(--cad-altar-fill)" />
-          <rect x={s(11.75)} y={sy(7.85)} width={s(1.35)} height={s(0.85)} />
+          <rect x={s(0.12)} y={sy(1.08)} width={s(1.26)} height={s(1.08)} rx={8} />
+          <rect x={s(1.95)} y={sy(0.78)} width={s(2.45)} height={s(0.78)} rx={3} />
+          <rect x={s(5.4)} y={sy(0.25)} width={s(2.2)} height={s(0.25)} fill="var(--cad-plant-fill)" stroke="var(--cad-plant-stroke)" />
+          <rect x={s(9.3)} y={sy(0.75)} width={s(1.8)} height={s(0.75)} />
+          <rect x={s(12.38)} y={sy(0.85)} width={s(2.0)} height={s(0.85)} fill="var(--cad-kitchen-fill)" />
+          <rect x={s(1.65)} y={sy(4.05)} width={s(1.8)} height={s(0.55)} rx={2} />
+          <rect x={s(9.6)} y={sy(4.02)} width={s(1.88)} height={s(0.52)} rx={2} />
+          <rect x={s(11.85)} y={sy(5.25)} width={s(2.0)} height={s(1.75)} rx={2} />
+          <rect x={s(1.75)} y={sy(7.52)} width={s(1.2)} height={s(0.72)} />
+          <rect x={s(10.85)} y={sy(8.07)} width={s(0.6)} height={s(1.27)} fill="var(--cad-altar-fill)" />
+          <rect x={s(11.85)} y={sy(7.65)} width={s(1.35)} height={s(0.85)} />
           {tankItem && (
             <rect
               x={s(tankItem.z)}
@@ -598,41 +595,43 @@ function renderSectionAA(showFurniture: boolean, showWindSun: boolean): React.Re
           strokeWidth={1.3}
         />
       )}
-      <text x={s(13.25)} y={sy(11.78)} textAnchor="middle" fontSize={10} fontWeight={800} fill="var(--cad-accent)">
+      <text x={s(13.25)} y={sy(11.58)} textAnchor="middle" fontSize={10} fontWeight={800} fill="var(--cad-accent)">
         Bồn 1.000L
       </text>
-      <text x={s(13.25)} y={sy(11.59)} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="var(--cad-accent)">
-        (+10,00m · áp 4,30m)
+      <text x={s(13.25)} y={sy(11.39)} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="var(--cad-accent)">
+        (+9,80m · áp 4,20m)
       </text>
 
       {/* Room labels in Section */}
       <g fontSize={10.5} fontWeight={700} fill="var(--cad-ink)" textAnchor="middle">
-        <text x={s(0.8)} y={sy(1.75)}>Hiên xe</text>
-        <text x={s(3.4)} y={sy(1.75)}>Phòng khách</text>
-        <text x={s(7.1)} y={sy(0.95)}>Thang hở &amp; Vườn</text>
-        <text x={s(10.05)} y={sy(1.75)}>Phòng ăn</text>
-        <text x={s(13.0)} y={sy(1.75)}>Bếp mở</text>
-        <text x={s(15.15)} y={sy(1.35)}>Vườn sau</text>
+        <text x={s(0.75)} y={sy(1.7)}>Hiên xe</text>
+        <text x={s(3.25)} y={sy(1.7)}>Phòng khách</text>
+        <text x={s(6.9)} y={sy(0.95)}>Thang hở &amp; Vườn</text>
+        <text x={s(10.2)} y={sy(1.7)}>Phòng ăn</text>
+        <text x={s(13.05)} y={sy(1.7)}>Bếp mở</text>
+        <text x={s(15.2)} y={sy(1.35)}>Vườn sau</text>
 
-        <text x={s(0.55)} y={sy(5.3)}>Ban công</text>
-        <text x={s(3.15)} y={sy(5.3)}>Ngủ chính</text>
-        <text x={s(7.1)} y={sy(4.55)}>Thang hở 19 bậc</text>
-        <text x={s(10.05)} y={sy(5.3)}>Ngủ 2</text>
-        <text x={s(13.0)} y={sy(6.2)}>Ngủ 3</text>
-        <text x={s(15.15)} y={sy(5.3)} fill="var(--cad-sky-stroke)">Thông trời</text>
+        <text x={s(0.55)} y={sy(5.2)}>Ban công</text>
+        <text x={s(3.05)} y={sy(5.2)}>Ngủ chính</text>
+        <text x={s(6.9)} y={sy(4.45)}>Thang hở 19 bậc</text>
+        <text x={s(8.35)} y={sy(3.85)} fontSize={9} fill="var(--cad-accent)">Chiếu tới</text>
+        <text x={s(10.2)} y={sy(5.2)}>Ngủ 2</text>
+        <text x={s(13.05)} y={sy(6.05)}>Ngủ 3</text>
+        <text x={s(15.2)} y={sy(5.2)} fill="var(--cad-sky-stroke)">Thông trời</text>
 
-        <text x={s(2.6)} y={sy(8.35)}>Sân thượng xanh</text>
-        <text x={s(6.9)} y={sy(8.65)}>Giếng trời</text>
-        <text x={s(10.05)} y={sy(8.65)}>Phòng thờ</text>
-        <text x={s(13.0)} y={sy(8.85)}>Giặt phơi</text>
-        <text x={s(15.15)} y={sy(8.65)} fill="var(--cad-wind)">Giếng hở</text>
+        <text x={s(2.5)} y={sy(8.15)}>Sân thượng xanh</text>
+        <text x={s(6.5)} y={sy(8.45)}>Giếng trời</text>
+        <text x={s(8.35)} y={sy(7.15)} fontSize={9} fill="var(--cad-accent)">Chiếu tới</text>
+        <text x={s(10.2)} y={sy(8.45)}>Phòng thờ</text>
+        <text x={s(13.05)} y={sy(8.65)}>Giặt phơi</text>
+        <text x={s(15.2)} y={sy(8.45)} fill="var(--cad-wind)">Giếng hở</text>
       </g>
 
       {/* Wind stack-effect & sun rays */}
       {showWindSun && (
         <g>
           <path
-            d={`M ${s(-0.4)} ${sy(1.2)} C ${s(2.6)} ${sy(1.2)}, ${s(6.0)} ${sy(1.6)}, ${s(6.9)} ${sy(6.2)} L ${s(6.9)} ${sy(9.9)}`}
+            d={`M ${s(-0.4)} ${sy(1.2)} C ${s(2.6)} ${sy(1.2)}, ${s(5.8)} ${sy(1.6)}, ${s(6.5)} ${sy(6.2)} L ${s(6.5)} ${sy(9.7)}`}
             fill="none"
             stroke="var(--cad-wind)"
             strokeWidth={2.8}
@@ -640,17 +639,17 @@ function renderSectionAA(showFurniture: boolean, showWindSun: boolean): React.Re
             markerEnd="url(#arrow-wind)"
           />
           <path
-            d={`M ${s(15.15)} ${sy(2.6)} C ${s(15.15)} ${sy(5.2)}, ${s(15.15)} ${sy(8.2)}, ${s(15.15)} ${sy(10.5)}`}
+            d={`M ${s(15.15)} ${sy(2.6)} C ${s(15.15)} ${sy(5.2)}, ${s(15.15)} ${sy(8.2)}, ${s(15.15)} ${sy(10.3)}`}
             fill="none"
             stroke="var(--cad-wind)"
             strokeWidth={2.5}
             strokeDasharray="8 5"
             markerEnd="url(#arrow-wind)"
           />
-          <path d={`M ${s(5.8)} ${sy(10.16)} L ${s(5.0)} ${sy(10.42)}`} stroke="var(--cad-wind)" strokeWidth={2.2} markerEnd="url(#arrow-wind)" />
-          <path d={`M ${s(8.0)} ${sy(10.16)} L ${s(8.65)} ${sy(10.42)}`} stroke="var(--cad-wind)" strokeWidth={2.2} markerEnd="url(#arrow-wind)" />
-          <line x1={s(6.5)} y1={sy(11.3)} x2={s(9.3)} y2={sy(10.35)} stroke="var(--cad-sun)" strokeWidth={2.2} markerEnd="url(#arrow-sun)" />
-          <line x1={s(-0.8)} y1={sy(6.8)} x2={s(0.2)} y2={sy(5.5)} stroke="var(--cad-sun)" strokeWidth={2.2} markerEnd="url(#arrow-sun)" />
+          <path d={`M ${s(5.4)} ${sy(9.96)} L ${s(4.6)} ${sy(10.22)}`} stroke="var(--cad-wind)" strokeWidth={2.2} markerEnd="url(#arrow-wind)" />
+          <path d={`M ${s(7.6)} ${sy(9.96)} L ${s(8.25)} ${sy(10.22)}`} stroke="var(--cad-wind)" strokeWidth={2.2} markerEnd="url(#arrow-wind)" />
+          <line x1={s(6.1)} y1={sy(11.1)} x2={s(8.9)} y2={sy(10.15)} stroke="var(--cad-sun)" strokeWidth={2.2} markerEnd="url(#arrow-sun)" />
+          <line x1={s(-0.8)} y1={sy(6.6)} x2={s(0.2)} y2={sy(5.3)} stroke="var(--cad-sun)" strokeWidth={2.2} markerEnd="url(#arrow-sun)" />
         </g>
       )}
 
@@ -659,16 +658,16 @@ function renderSectionAA(showFurniture: boolean, showWindSun: boolean): React.Re
       {renderElevationMarker(s(-0.2), ELEVATIONS.t1.y, 'Sàn T1', 'left', -6)}
       {renderElevationMarker(s(-0.2), ELEVATIONS.t2.y, 'Sàn T2', 'left')}
       {renderElevationMarker(s(-0.2), ELEVATIONS.t3.y, 'Sàn Tum', 'left')}
-      {renderElevationMarker(s(-0.2), ELEVATIONS.tumRoof.y, 'Mái Tum', 'left', 10)}
-      {renderElevationMarker(s(-0.2), ELEVATIONS.skylightGlass.y, 'Đỉnh giếng trời', 'left', -24)}
+      {renderElevationMarker(s(-0.2), ELEVATIONS.tumRoof.y, 'Mái Tum', 'left', 12)}
+      {renderElevationMarker(s(-0.2), ELEVATIONS.skylightGlass.y, 'Đỉnh giếng trời', 'left', -26)}
 
       {/* Right Floor-to-Floor Height Chain */}
       <g>
-        <line x1={s(16.55)} y1={sy(0.0)} x2={s(16.55)} y2={sy(10.0)} stroke="var(--cad-dim)" strokeWidth={1.2} />
+        <line x1={s(16.55)} y1={sy(0.0)} x2={s(16.55)} y2={sy(9.8)} stroke="var(--cad-dim)" strokeWidth={1.2} />
         {[
-          { y0: 0.0, y1: 3.6, label: '3,60 m' },
-          { y0: 3.6, y1: 7.0, label: '3,40 m' },
-          { y0: 7.0, y1: 10.0, label: '3,00 m' },
+          { y0: 0.0, y1: 3.5, label: '3,50 m' },
+          { y0: 3.5, y1: 6.8, label: '3,30 m' },
+          { y0: 6.8, y1: 9.8, label: '3,00 m' },
         ].map((seg, i) => (
           <g key={`aa-h-${i}`}>
             <line x1={s(16.55) - 5} y1={sy(seg.y0) + 5} x2={s(16.55) + 5} y2={sy(seg.y0) - 5} stroke="var(--cad-dim)" strokeWidth={1.8} />
@@ -685,7 +684,7 @@ function renderSectionAA(showFurniture: boolean, showWindSun: boolean): React.Re
             </text>
           </g>
         ))}
-        <line x1={s(16.55) - 5} y1={sy(10.0) + 5} x2={s(16.55) + 5} y2={sy(10.0) - 5} stroke="var(--cad-dim)" strokeWidth={1.8} />
+        <line x1={s(16.55) - 5} y1={sy(9.8) + 5} x2={s(16.55) + 5} y2={sy(9.8) - 5} stroke="var(--cad-dim)" strokeWidth={1.8} />
       </g>
 
       {/* Bottom Bay Dimension Chain directly from BAYS */}
@@ -744,12 +743,12 @@ function renderSectionBB(showWindSun: boolean): React.ReactElement {
         </g>
       ))}
 
-      <rect x={s(-1.6)} y={sy(10.0)} width={s(1.6)} height={s(10.2)} fill="none" stroke="var(--cad-grid)" strokeWidth={1.2} strokeDasharray="8 6" />
+      <rect x={s(-1.6)} y={sy(9.8)} width={s(1.6)} height={s(10.0)} fill="none" stroke="var(--cad-grid)" strokeWidth={1.2} strokeDasharray="8 6" />
       <text x={s(-0.8)} y={sy(5.0)} textAnchor="middle" fontSize={10.5} fill="var(--cad-ink-muted)">Nhà kề Tây</text>
-      <rect x={s(4.5)} y={sy(10.0)} width={s(1.6)} height={s(10.2)} fill="none" stroke="var(--cad-grid)" strokeWidth={1.2} strokeDasharray="8 6" />
+      <rect x={s(4.5)} y={sy(9.8)} width={s(1.6)} height={s(10.0)} fill="none" stroke="var(--cad-grid)" strokeWidth={1.2} strokeDasharray="8 6" />
       <text x={s(5.3)} y={sy(5.0)} textAnchor="middle" fontSize={10.5} fill="var(--cad-ink-muted)">Nhà kề Đông</text>
 
-      {/* Enlarged Skylight vertical stack shaft (X=0.65..2.65, width 2.00m) */}
+      {/* Enlarged Skylight vertical stack shaft (X=0.45..2.65, width 2.20m) */}
       <rect
         x={s(SKYLIGHT.xStart)}
         y={sy(ELEVATIONS.skylightGlass.y)}
@@ -762,31 +761,31 @@ function renderSectionBB(showWindSun: boolean): React.ReactElement {
       {/* Ground slab Y=0.00 */}
       <rect x={s(0.0)} y={sy(0.0)} width={s(4.5)} height={s(0.2)} fill="var(--cad-slab)" stroke="var(--cad-ink)" strokeWidth={1.5} />
 
-      {/* T2 Slab Y=3.60 (open at stairwell X=0.20..2.05, walkable landing X=2.05..3.04, East wet zone X=3.15..4.30) */}
+      {/* T2 Slab Y=3.50 (open at stairwell X=0.20..2.05, walkable landing X=2.05..3.04, East wet zone X=3.15..4.30) */}
       <rect x={s(2.05)} y={sy(ELEVATIONS.t2.y)} width={s(2.25)} height={s(0.14)} fill="var(--cad-slab)" stroke="var(--cad-ink)" strokeWidth={1.5} />
       {/* Glass guardrail along T2 central landing edge X=2.05 */}
-      <line x1={s(2.05)} y1={sy(3.6)} x2={s(2.05)} y2={sy(4.65)} stroke="var(--cad-glass-stroke)" strokeWidth={3} />
+      <line x1={s(2.05)} y1={sy(3.5)} x2={s(2.05)} y2={sy(4.55)} stroke="var(--cad-glass-stroke)" strokeWidth={3} />
 
-      {/* T3 Slab Y=7.00 (open at stairwell & skylight X=0.20..2.65, solid Tum Hall X=2.65..4.30) */}
+      {/* T3 Slab Y=6.80 (open at stairwell & skylight X=0.20..2.65, solid Tum Hall X=2.65..4.30) */}
       <rect x={s(2.65)} y={sy(ELEVATIONS.t3.y)} width={s(1.65)} height={s(0.14)} fill="var(--cad-slab)" stroke="var(--cad-ink)" strokeWidth={1.5} />
-      <line x1={s(2.65)} y1={sy(7.0)} x2={s(2.65)} y2={sy(8.05)} stroke="var(--cad-glass-stroke)" strokeWidth={2.5} />
+      <line x1={s(2.65)} y1={sy(6.8)} x2={s(2.65)} y2={sy(7.85)} stroke="var(--cad-glass-stroke)" strokeWidth={2.5} />
 
-      {/* Tum Roof Slab Y=10.00 (open at skylight X=0.65..2.65) */}
+      {/* Tum Roof Slab Y=9.80 (open at skylight X=0.45..2.65) */}
       <rect x={s(0.0)} y={sy(ELEVATIONS.tumRoof.y)} width={s(SKYLIGHT.xStart)} height={s(0.14)} fill="var(--cad-slab)" stroke="var(--cad-ink)" strokeWidth={1.5} />
       <rect x={s(SKYLIGHT.xEnd)} y={sy(ELEVATIONS.tumRoof.y)} width={s(4.5 - SKYLIGHT.xEnd)} height={s(0.14)} fill="var(--cad-slab)" stroke="var(--cad-ink)" strokeWidth={1.5} />
 
-      {/* Skylight Curb +10.35 m (X=0.65..2.65) */}
+      {/* Skylight Curb +10.15 m (X=0.45..2.65) */}
       <rect x={s(SKYLIGHT.xStart - 0.14)} y={sy(ELEVATIONS.skylightGlass.y)} width={s(0.14)} height={s(SKYLIGHT.curbHeightM)} fill="var(--cad-wall-ext)" stroke="var(--cad-ink)" strokeWidth={1.2} />
       <rect x={s(SKYLIGHT.xEnd)} y={sy(ELEVATIONS.skylightGlass.y)} width={s(0.14)} height={s(SKYLIGHT.curbHeightM)} fill="var(--cad-wall-ext)" stroke="var(--cad-ink)" strokeWidth={1.2} />
-      <rect x={s(SKYLIGHT.xStart - 0.2)} y={sy(10.42)} width={s(SKYLIGHT.widthX + 0.4)} height={s(0.07)} fill="var(--cad-glass)" stroke="var(--cad-sky-stroke)" strokeWidth={1.6} />
+      <rect x={s(SKYLIGHT.xStart - 0.2)} y={sy(10.22)} width={s(SKYLIGHT.widthX + 0.4)} height={s(0.07)} fill="var(--cad-glass)" stroke="var(--cad-sky-stroke)" strokeWidth={1.6} />
 
-      {/* Exterior & Partition Walls intersecting Z_CUT = 6.90 directly from SSOT */}
+      {/* Exterior & Partition Walls intersecting Z_CUT = 6.92 directly from SSOT */}
       {bbCutWalls.map((w) => renderSectionCutWall(w, 'z', Z_CUT_BB, 'bb'))}
 
       {/* Open-Riser Floating Stair Silhouettes (West 0.90 + glass 0.05 + East 0.90) */}
-      {[0, 3.6].map((baseFloorY, fIdx) => {
-        const rise = fIdx === 0 ? 3.6 : 3.4;
-        const midY = baseFloorY + rise * 0.52;
+      {[0, 3.5].map((baseFloorY, fIdx) => {
+        const rise = fIdx === 0 ? 3.5 : 3.3;
+        const midY = baseFloorY + rise * 0.5;
         return (
           <g key={`bb-stair-${fIdx}`}>
             {/* Floating oak tread rungs on West & East flights */}
@@ -808,24 +807,24 @@ function renderSectionBB(showWindSun: boolean): React.ReactElement {
       {/* T1 Sky-Lit Indoor Green Garden (X=0.45..2.65) */}
       <rect x={s(0.45)} y={sy(0.28)} width={s(2.2)} height={s(0.28)} rx={4} fill="var(--cad-plant-fill)" stroke="var(--cad-plant-stroke)" strokeWidth={1.3} />
 
-      {/* T2 Dry Lavabo / Enclosed WC fixture hint at Z=6.90 (X=3.15..4.30) */}
-      <rect x={s(3.72)} y={sy(4.42)} width={s(0.54)} height={s(0.82)} fill="var(--cad-wet)" stroke="var(--cad-ink)" strokeWidth={1.1} />
-      <text x={s(3.72)} y={sy(5.45)} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--cad-ink)">
+      {/* T2 Dry Lavabo / Enclosed WC fixture hint at Z=6.92 (X=3.15..4.30) */}
+      <rect x={s(3.72)} y={sy(4.32)} width={s(0.54)} height={s(0.82)} fill="var(--cad-wet)" stroke="var(--cad-ink)" strokeWidth={1.1} />
+      <text x={s(3.72)} y={sy(5.35)} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--cad-ink)">
         Lavabo / WC T2
       </text>
-      <text x={s(2.55)} y={sy(5.45)} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="var(--cad-ink)">
+      <text x={s(2.55)} y={sy(5.35)} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="var(--cad-ink)">
         Sảnh T2
       </text>
       <text x={s(3.48)} y={sy(1.8)} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="var(--cad-ink)">
-        Lối đi Đông 1,55m
+        Lối đi Đông 1,65m
       </text>
-      <text x={s(3.48)} y={sy(8.5)} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="var(--cad-ink)">
+      <text x={s(3.48)} y={sy(8.3)} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="var(--cad-ink)">
         Sảnh Tum
       </text>
 
       {showWindSun && (
         <path
-          d={`M ${s(2.8)} ${sy(1.2)} C ${s(2.3)} ${sy(2.8)}, ${s(1.6)} ${sy(4.6)}, ${s(1.65)} ${sy(10.1)}`}
+          d={`M ${s(2.8)} ${sy(1.2)} C ${s(2.3)} ${sy(2.8)}, ${s(1.6)} ${sy(4.6)}, ${s(1.55)} ${sy(9.9)}`}
           fill="none"
           stroke="var(--cad-wind)"
           strokeWidth={2.8}
@@ -838,8 +837,8 @@ function renderSectionBB(showWindSun: boolean): React.ReactElement {
       {renderElevationMarker(s(-0.3), ELEVATIONS.t1.y, 'Sàn T1', 'left', -6)}
       {renderElevationMarker(s(-0.3), ELEVATIONS.t2.y, 'Sàn T2', 'left')}
       {renderElevationMarker(s(-0.3), ELEVATIONS.t3.y, 'Sàn Tum', 'left')}
-      {renderElevationMarker(s(-0.3), ELEVATIONS.tumRoof.y, 'Mái Tum', 'left', 10)}
-      {renderElevationMarker(s(-0.3), ELEVATIONS.skylightGlass.y, 'Đỉnh mái kính', 'left', -24)}
+      {renderElevationMarker(s(-0.3), ELEVATIONS.tumRoof.y, 'Mái Tum', 'left', 12)}
+      {renderElevationMarker(s(-0.3), ELEVATIONS.skylightGlass.y, 'Đỉnh mái kính', 'left', -26)}
 
       {/* Exact X cross-section dimension chain */}
       <g>
@@ -884,10 +883,10 @@ function renderSectionBB(showWindSun: boolean): React.ReactElement {
           • Vách ngăn kỹ thuật: 0,11 m tách sảnh giao thông với khu ướt Đông
         </text>
         <text x={20} y={186} fontSize={12} fill="var(--cad-ink)">
-          • Khu Đông T2 (1,15 m): WC chung 1,60m (đấu lưng WC Master) + Lavabo khô 0,65m + Lối rẽ 1,04m
+          • Khu Đông T2 (1,15 m): WC chung 1,80m (đấu lưng WC Master) + Lavabo khô 0,74m + Lối rẽ 1,15m
         </text>
         <text x={20} y={228} fontSize={12} fontWeight={700} fill="var(--cad-sky-stroke)">
-          • Giếng trời mở rộng 2,00 × 2,20 m (4,40 m²) chiếu thẳng xuống vườn T1
+          • Giếng trời mở rộng 2,20 × 2,20 m (4,84 m²) chiếu thẳng xuống vườn T1
         </text>
         <text x={20} y={258} fontSize={12} fill="var(--cad-ink-muted)">
           • Gờ +0,35 m có van cách nhiệt đóng kín gió bấc mùa đông + lam chắn bão
@@ -910,62 +909,62 @@ function renderElevSouth(showWindSun: boolean): React.ReactElement {
         Hiên xe máy – Ban công vòm kem/trắng + lam dọc chắn nắng Tây–Nam – Sân thượng pergola xanh – Pin NLMT 12°
       </text>
 
-      <rect x={s(-1.6)} y={sy(10.0)} width={s(1.6)} height={s(10.2)} fill="none" stroke="var(--cad-grid)" strokeWidth={1.2} strokeDasharray="8 6" />
-      <rect x={s(4.5)} y={sy(10.0)} width={s(1.6)} height={s(10.2)} fill="none" stroke="var(--cad-grid)" strokeWidth={1.2} strokeDasharray="8 6" />
+      <rect x={s(-1.6)} y={sy(9.8)} width={s(1.6)} height={s(10.0)} fill="none" stroke="var(--cad-grid)" strokeWidth={1.2} strokeDasharray="8 6" />
+      <rect x={s(4.5)} y={sy(9.8)} width={s(1.6)} height={s(10.0)} fill="none" stroke="var(--cad-grid)" strokeWidth={1.2} strokeDasharray="8 6" />
       <line x1={s(-1.6)} y1={sy(-0.2)} x2={s(6.1)} y2={sy(-0.2)} stroke="var(--cad-ink)" strokeWidth={2.2} />
 
-      {/* Background roof silhouette: Solar PV + Enlarged 2.00m Skylight Peak */}
+      {/* Background roof silhouette: Solar PV + Enlarged 2.20m Skylight Peak */}
       <rect x={s(0.45)} y={sy(ELEVATIONS.solarPv.yMax)} width={s(3.6)} height={s(0.5)} fill="#1e3a8a" stroke="var(--cad-ink)" strokeWidth={1.2} />
       <rect x={s(SKYLIGHT.xStart)} y={sy(ELEVATIONS.skylightGlass.y)} width={s(SKYLIGHT.widthX)} height={s(SKYLIGHT.curbHeightM)} fill="var(--cad-sky-glass)" stroke="var(--cad-sky-stroke)" strokeWidth={1.2} />
 
-      <rect x={s(0.0)} y={sy(7.0)} width={s(4.5)} height={s(7.0)} fill="#f5f0e6" stroke="var(--cad-ink)" strokeWidth={1.8} />
+      <rect x={s(0.0)} y={sy(6.8)} width={s(4.5)} height={s(6.8)} fill="#f5f0e6" stroke="var(--cad-ink)" strokeWidth={1.8} />
 
-      <rect x={s(0.25)} y={sy(3.3)} width={s(4.0)} height={s(3.3)} fill="var(--cad-paper)" stroke="var(--cad-ink)" strokeWidth={1.4} />
-      <rect x={s(0.45)} y={sy(3.1)} width={s(3.6)} height={s(3.1)} fill="var(--cad-glass)" opacity={0.45} stroke="var(--cad-glass-stroke)" strokeWidth={1.2} />
+      <rect x={s(0.25)} y={sy(3.2)} width={s(4.0)} height={s(3.2)} fill="var(--cad-paper)" stroke="var(--cad-ink)" strokeWidth={1.4} />
+      <rect x={s(0.45)} y={sy(3.0)} width={s(3.6)} height={s(3.0)} fill="var(--cad-glass)" opacity={0.45} stroke="var(--cad-glass-stroke)" strokeWidth={1.2} />
       {[1.35, 2.25, 3.15].map((mx, i) => (
-        <line key={`es-mull-${i}`} x1={s(mx)} y1={sy(3.1)} x2={s(mx)} y2={sy(0.0)} stroke="var(--cad-glass-stroke)" strokeWidth={1.4} />
+        <line key={`es-mull-${i}`} x1={s(mx)} y1={sy(3.0)} x2={s(mx)} y2={sy(0.0)} stroke="var(--cad-glass-stroke)" strokeWidth={1.4} />
       ))}
       <rect x={s(3.55)} y={sy(0.55)} width={s(0.65)} height={s(0.55)} fill="var(--cad-plant-fill)" stroke="var(--cad-plant-stroke)" strokeWidth={1.3} />
 
       <path
-        d={`M ${s(0.3)} ${sy(3.6)} L ${s(0.3)} ${sy(5.45)} A ${s(1.95)} ${s(1.35)} 0 0 1 ${s(4.2)} ${sy(5.45)} L ${s(4.2)} ${sy(3.6)} Z`}
+        d={`M ${s(0.3)} ${sy(3.5)} L ${s(0.3)} ${sy(5.35)} A ${s(1.95)} ${s(1.3)} 0 0 1 ${s(4.2)} ${sy(5.35)} L ${s(4.2)} ${sy(3.5)} Z`}
         fill="var(--cad-paper)"
         stroke="var(--cad-ink)"
         strokeWidth={1.6}
       />
-      <rect x={s(1.0)} y={sy(6.1)} width={s(2.5)} height={s(2.5)} fill="var(--cad-glass)" opacity={0.4} stroke="var(--cad-glass-stroke)" strokeWidth={1.1} />
+      <rect x={s(1.0)} y={sy(6.0)} width={s(2.5)} height={s(2.5)} fill="var(--cad-glass)" opacity={0.4} stroke="var(--cad-glass-stroke)" strokeWidth={1.1} />
 
       {Array.from({ length: 8 }).map((_, i) => (
         <rect
           key={`es-louver-${i}`}
           x={s(0.38 + i * 0.16)}
-          y={sy(6.35)}
+          y={sy(6.25)}
           width={s(0.06)}
-          height={s(2.75)}
+          height={s(2.7)}
           fill="#92623a"
           stroke="#5c3d22"
           strokeWidth={0.7}
         />
       ))}
 
-      <rect x={s(0.25)} y={sy(4.65)} width={s(4.0)} height={s(1.05)} fill="var(--cad-glass)" opacity={0.3} stroke="var(--cad-ink)" strokeWidth={1.2} />
-      <rect x={s(0.35)} y={sy(4.78)} width={s(3.8)} height={s(0.35)} rx={3} fill="var(--cad-plant-fill)" stroke="var(--cad-plant-stroke)" strokeWidth={1.2} />
+      <rect x={s(0.25)} y={sy(4.55)} width={s(4.0)} height={s(1.05)} fill="var(--cad-glass)" opacity={0.3} stroke="var(--cad-ink)" strokeWidth={1.2} />
+      <rect x={s(0.35)} y={sy(4.68)} width={s(3.8)} height={s(0.35)} rx={3} fill="var(--cad-plant-fill)" stroke="var(--cad-plant-stroke)" strokeWidth={1.2} />
       {[0.6, 1.1, 1.8, 2.6, 3.3, 3.85].map((vx, i) => (
         <path
           key={`es-vine-${i}`}
-          d={`M ${s(vx)} ${sy(4.43)} Q ${s(vx - 0.08)} ${sy(3.95)} ${s(vx + 0.04)} ${sy(3.55)}`}
+          d={`M ${s(vx)} ${sy(4.33)} Q ${s(vx - 0.08)} ${sy(3.85)} ${s(vx + 0.04)} ${sy(3.45)}`}
           fill="none"
           stroke="var(--cad-plant-stroke)"
           strokeWidth={2.4}
         />
       ))}
 
-      <rect x={s(0.0)} y={sy(8.1)} width={s(4.5)} height={s(1.1)} fill="#f5f0e6" stroke="var(--cad-ink)" strokeWidth={1.6} />
-      <rect x={s(0.25)} y={sy(8.35)} width={s(4.0)} height={s(0.35)} fill="var(--cad-plant-fill)" stroke="var(--cad-plant-stroke)" strokeWidth={1.2} />
-      <rect x={s(0.2)} y={sy(9.85)} width={s(3.0)} height={s(1.75)} fill="#ede6d9" stroke="var(--cad-ink)" strokeWidth={1.1} opacity={0.7} />
-      <rect x={s(0.1)} y={sy(9.7)} width={s(0.18)} height={s(1.6)} fill="#92623a" stroke="var(--cad-ink)" strokeWidth={1} />
-      <rect x={s(4.22)} y={sy(9.7)} width={s(0.18)} height={s(1.6)} fill="#92623a" stroke="var(--cad-ink)" strokeWidth={1} />
-      <rect x={s(0.0)} y={sy(9.85)} width={s(4.5)} height={s(0.2)} fill="#92623a" stroke="var(--cad-ink)" strokeWidth={1.2} />
+      <rect x={s(0.0)} y={sy(7.85)} width={s(4.5)} height={s(1.05)} fill="#f5f0e6" stroke="var(--cad-ink)" strokeWidth={1.6} />
+      <rect x={s(0.25)} y={sy(8.1)} width={s(4.0)} height={s(0.35)} fill="var(--cad-plant-fill)" stroke="var(--cad-plant-stroke)" strokeWidth={1.2} />
+      <rect x={s(0.2)} y={sy(9.65)} width={s(3.0)} height={s(1.75)} fill="#ede6d9" stroke="var(--cad-ink)" strokeWidth={1.1} opacity={0.7} />
+      <rect x={s(0.1)} y={sy(9.5)} width={s(0.18)} height={s(1.6)} fill="#92623a" stroke="var(--cad-ink)" strokeWidth={1} />
+      <rect x={s(4.22)} y={sy(9.5)} width={s(0.18)} height={s(1.6)} fill="#92623a" stroke="var(--cad-ink)" strokeWidth={1} />
+      <rect x={s(0.0)} y={sy(9.65)} width={s(4.5)} height={s(0.2)} fill="#92623a" stroke="var(--cad-ink)" strokeWidth={1.2} />
 
       {showWindSun && (
         <g>
@@ -973,15 +972,15 @@ function renderElevSouth(showWindSun: boolean): React.ReactElement {
             <line
               key={`es-sun-${i}`}
               x1={s(-1.1 + i * 0.45)}
-              y1={sy(8.5 - i * 0.6)}
+              y1={sy(8.3 - i * 0.6)}
               x2={s(0.35)}
-              y2={sy(6.2 - i * 0.6)}
+              y2={sy(6.0 - i * 0.6)}
               stroke="var(--cad-sun)"
               strokeWidth={2.2}
               markerEnd="url(#arrow-sun)"
             />
           ))}
-          <text x={s(-0.85)} y={sy(8.9)} fontSize={10.5} fontWeight={700} fill="var(--cad-sun)">
+          <text x={s(-0.85)} y={sy(8.7)} fontSize={10.5} fontWeight={700} fill="var(--cad-sun)">
             Nắng Tây–Nam
           </text>
         </g>
@@ -991,8 +990,8 @@ function renderElevSouth(showWindSun: boolean): React.ReactElement {
       {renderElevationMarker(s(-0.2), ELEVATIONS.t1.y, 'Nền T1', 'left', -6)}
       {renderElevationMarker(s(-0.2), ELEVATIONS.t2.y, 'Sàn T2', 'left')}
       {renderElevationMarker(s(-0.2), ELEVATIONS.t3.y, 'Sân thượng', 'left')}
-      {renderElevationMarker(s(-0.2), ELEVATIONS.tumRoof.y, 'Mái Tum', 'left', 10)}
-      {renderElevationMarker(s(-0.2), ELEVATIONS.skylightGlass.y, 'Giếng trời', 'left', -24)}
+      {renderElevationMarker(s(-0.2), ELEVATIONS.tumRoof.y, 'Mái Tum', 'left', 12)}
+      {renderElevationMarker(s(-0.2), ELEVATIONS.skylightGlass.y, 'Giếng trời', 'left', -26)}
 
       <line x1={s(0)} y1={sy(-0.8)} x2={s(4.5)} y2={sy(-0.8)} stroke="var(--cad-dim)" strokeWidth={1.2} />
       <text x={s(2.25)} y={sy(-1.05)} textAnchor="middle" fontSize={12.5} fontWeight={800} fill="var(--cad-ink)">
@@ -1005,7 +1004,7 @@ function renderElevSouth(showWindSun: boolean): React.ReactElement {
           NGÔN NGỮ MẶT ĐỨNG CHÍNH (HƯỚNG NAM)
         </text>
         <text x={20} y={68} fontSize={12} fill="var(--cad-ink)">
-          • Tầng 1: Hiên lùi 1,60 m che nắng mưa, đậu xe máy gọn gàng
+          • Tầng 1: Hiên lùi 1,50 m che nắng mưa, đậu 2 xe máy gọn gàng
         </text>
         <text x={20} y={98} fontSize={12} fill="var(--cad-ink)">
           • Tầng 2: Ban công vòm cong sơn kem trắng ấm tạo chiều sâu mặt phố
@@ -1020,7 +1019,7 @@ function renderElevSouth(showWindSun: boolean): React.ReactElement {
           • Tầng Tum: Giàn pergola che nắng nhẹ cho không gian trà &amp; BBQ
         </text>
         <text x={20} y={218} fontSize={12} fill="var(--cad-ink)">
-          • Mái: Giàn pin NLMT 12° (Khoang 3) + giếng trời 4,40 m² tại +10,35 m
+          • Mái: Giàn pin NLMT 12° (Khoang 3) + giếng trời 4,84 m² tại +10,15 m
         </text>
       </g>
     </g>
@@ -1038,64 +1037,64 @@ function renderElevNorth(showWindSun: boolean): React.ReactElement {
         KT-07 · MẶT ĐỨNG SAU HƯỚNG BẮC (NHÌN TỪ PHÍA BẮC)
       </text>
       <text x={s(2.25)} y={sy(11.95)} textAnchor="middle" fontSize={11} fill="var(--cad-ink-muted)">
-        Trục B Đông (trái) → Trục A Tây (phải) · Lam bão tường hậu – Ô thông trời Khoang 5 – Bồn 1.000L nâng +10,00 m
+        Trục B Đông (trái) → Trục A Tây (phải) · Lam bão tường hậu – Ô thông trời Khoang 5 – Bồn 1.000L nâng +9,80 m
       </text>
 
-      <rect x={s(-1.6)} y={sy(10.0)} width={s(1.6)} height={s(10.2)} fill="none" stroke="var(--cad-grid)" strokeWidth={1.2} strokeDasharray="8 6" />
-      <rect x={s(4.5)} y={sy(10.0)} width={s(1.6)} height={s(10.2)} fill="none" stroke="var(--cad-grid)" strokeWidth={1.2} strokeDasharray="8 6" />
+      <rect x={s(-1.6)} y={sy(9.8)} width={s(1.6)} height={s(10.0)} fill="none" stroke="var(--cad-grid)" strokeWidth={1.2} strokeDasharray="8 6" />
+      <rect x={s(4.5)} y={sy(9.8)} width={s(1.6)} height={s(10.0)} fill="none" stroke="var(--cad-grid)" strokeWidth={1.2} strokeDasharray="8 6" />
       <line x1={s(-1.6)} y1={sy(-0.2)} x2={s(6.1)} y2={sy(-0.2)} stroke="var(--cad-ink)" strokeWidth={2.2} />
 
-      <rect x={s(0.0)} y={sy(10.0)} width={s(4.5)} height={s(3.0)} fill="var(--cad-paper)" stroke="var(--cad-grid)" strokeWidth={1.2} strokeDasharray="6 4" />
+      <rect x={s(0.0)} y={sy(9.8)} width={s(4.5)} height={s(3.0)} fill="var(--cad-paper)" stroke="var(--cad-grid)" strokeWidth={1.2} strokeDasharray="6 4" />
       <rect x={nx(SKYLIGHT.xEnd)} y={sy(ELEVATIONS.skylightGlass.y)} width={s(SKYLIGHT.widthX)} height={s(SKYLIGHT.curbHeightM)} fill="var(--cad-sky-glass)" stroke="var(--cad-sky-stroke)" strokeWidth={1.2} />
 
       {/* T1 Rear Wall (solid up to Y=2.20m, storm louvers above Y=2.20m over Garden X=0.20..2.70) */}
-      <rect x={s(0.0)} y={sy(3.6)} width={s(4.5)} height={s(3.6)} fill="#f1f5f9" stroke="var(--cad-ink)" strokeWidth={1.6} />
+      <rect x={s(0.0)} y={sy(3.5)} width={s(4.5)} height={s(3.5)} fill="#f1f5f9" stroke="var(--cad-ink)" strokeWidth={1.6} />
       {/* Ground WC louver window East-North (X=3.25..3.90 => nx=0.60..1.25) */}
       <rect x={nx(3.9)} y={sy(2.6)} width={s(0.65)} height={s(0.75)} fill="var(--cad-glass)" stroke="var(--cad-ink)" strokeWidth={1.3} />
       <text x={nx(3.55)} y={sy(1.45)} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="var(--cad-ink)">
         WC Trệt
       </text>
       {/* Storm louvers above Y=2.20m (X=0.35..2.65 => nx=1.85..4.15) */}
-      <rect x={nx(2.65)} y={sy(3.35)} width={s(2.3)} height={s(1.15)} fill="var(--cad-outdoor)" stroke="var(--cad-wind)" strokeWidth={1.3} />
+      <rect x={nx(2.65)} y={sy(3.25)} width={s(2.3)} height={s(1.05)} fill="var(--cad-outdoor)" stroke="var(--cad-wind)" strokeWidth={1.3} />
       {[0, 1, 2, 3].map((idx) => (
         <line
           key={`en-lv-${idx}`}
           x1={nx(2.6)}
-          y1={sy(2.4 + idx * 0.24)}
+          y1={sy(2.38 + idx * 0.22)}
           x2={nx(0.4)}
-          y2={sy(2.4 + idx * 0.24)}
+          y2={sy(2.38 + idx * 0.22)}
           stroke="var(--cad-wind)"
           strokeWidth={1.5}
         />
       ))}
-      <text x={nx(1.5)} y={sy(1.6)} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="var(--cad-plant-stroke)">
+      <text x={nx(1.5)} y={sy(1.55)} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="var(--cad-plant-stroke)">
         Lam bão Y &gt; 2,20 m &amp; Vườn sau
       </text>
 
       {/* T2 Rear Green Loggia (Walkable East X=2.30..4.30 => nx=0.20..2.20, Open-to-sky void West X=0.20..2.30 => nx=2.20..4.30) */}
-      <rect x={s(0.0)} y={sy(7.0)} width={s(4.5)} height={s(3.4)} fill="#f5f0e6" stroke="var(--cad-ink)" strokeWidth={1.8} />
-      <rect x={s(0.2)} y={sy(6.8)} width={s(4.1)} height={s(2.15)} fill="var(--cad-paper)" stroke="var(--cad-ink)" strokeWidth={1.3} />
+      <rect x={s(0.0)} y={sy(6.8)} width={s(4.5)} height={s(3.3)} fill="#f5f0e6" stroke="var(--cad-ink)" strokeWidth={1.8} />
+      <rect x={s(0.2)} y={sy(6.6)} width={s(4.1)} height={s(2.05)} fill="var(--cad-paper)" stroke="var(--cad-ink)" strokeWidth={1.3} />
       {/* PN3 sliding glass door recessed (X=1.35..3.55 => nx=0.95..3.15) */}
-      <rect x={nx(3.55)} y={sy(6.15)} width={s(2.2)} height={s(2.55)} fill="var(--cad-glass)" opacity={0.45} stroke="var(--cad-glass-stroke)" strokeWidth={1.2} />
+      <rect x={nx(3.55)} y={sy(6.05)} width={s(2.2)} height={s(2.55)} fill="var(--cad-glass)" opacity={0.45} stroke="var(--cad-glass-stroke)" strokeWidth={1.2} />
       {/* East walkable loggia railing + planter (X=2.30..4.30 => nx=0.20..2.20) */}
-      <rect x={nx(4.3)} y={sy(4.65)} width={s(2.0)} height={s(1.05)} fill="var(--cad-glass)" opacity={0.3} stroke="var(--cad-ink)" strokeWidth={1.2} />
-      <rect x={nx(4.25)} y={sy(4.8)} width={s(1.85)} height={s(0.35)} fill="var(--cad-plant-fill)" stroke="var(--cad-plant-stroke)" strokeWidth={1.2} />
+      <rect x={nx(4.3)} y={sy(4.55)} width={s(2.0)} height={s(1.05)} fill="var(--cad-glass)" opacity={0.3} stroke="var(--cad-ink)" strokeWidth={1.2} />
+      <rect x={nx(4.25)} y={sy(4.7)} width={s(1.85)} height={s(0.35)} fill="var(--cad-plant-fill)" stroke="var(--cad-plant-stroke)" strokeWidth={1.2} />
       {/* West open-to-sky garden void indicator (X=0.20..2.30 => nx=2.20..4.30) */}
-      <rect x={nx(2.3)} y={sy(4.65)} width={s(2.1)} height={s(1.05)} fill="var(--cad-sky-glass)" opacity={0.35} stroke="var(--cad-sky-stroke)" strokeWidth={1.3} strokeDasharray="5 4" />
-      <text x={nx(1.25)} y={sy(4.2)} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="var(--cad-sky-stroke)">
+      <rect x={nx(2.3)} y={sy(4.55)} width={s(2.1)} height={s(1.05)} fill="var(--cad-sky-glass)" opacity={0.35} stroke="var(--cad-sky-stroke)" strokeWidth={1.3} strokeDasharray="5 4" />
+      <text x={nx(1.25)} y={sy(4.1)} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="var(--cad-sky-stroke)">
         Ô thông trời T1
       </text>
-      <text x={s(2.25)} y={sy(6.48)} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--cad-ink)">
+      <text x={s(2.25)} y={sy(6.35)} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--cad-ink)">
         Lô gia xanh sau PN3 &amp; Ô thông trời
       </text>
 
-      {/* T3 Open Vertical Airflow Shaft & Elevated 1000L Water Tank at Y = +10.00 m */}
-      <rect x={s(0.0)} y={sy(10.0)} width={s(0.2)} height={s(3.0)} fill="var(--cad-wall-ext)" stroke="var(--cad-ink)" strokeWidth={1.4} />
-      <rect x={s(4.3)} y={sy(10.0)} width={s(0.2)} height={s(3.0)} fill="var(--cad-wall-ext)" stroke="var(--cad-ink)" strokeWidth={1.4} />
-      <line x1={s(0.2)} y1={sy(7.0)} x2={s(4.3)} y2={sy(9.86)} stroke="var(--cad-grid)" strokeWidth={1} strokeDasharray="6 5" />
-      <line x1={s(4.3)} y1={sy(7.0)} x2={s(0.2)} y2={sy(9.86)} stroke="var(--cad-grid)" strokeWidth={1} strokeDasharray="6 5" />
+      {/* T3 Open Vertical Airflow Shaft & Elevated 1000L Water Tank at Y = +9.80 m */}
+      <rect x={s(0.0)} y={sy(9.8)} width={s(0.2)} height={s(3.0)} fill="var(--cad-wall-ext)" stroke="var(--cad-ink)" strokeWidth={1.4} />
+      <rect x={s(4.3)} y={sy(9.8)} width={s(0.2)} height={s(3.0)} fill="var(--cad-wall-ext)" stroke="var(--cad-ink)" strokeWidth={1.4} />
+      <line x1={s(0.2)} y1={sy(6.8)} x2={s(4.3)} y2={sy(9.66)} stroke="var(--cad-grid)" strokeWidth={1} strokeDasharray="6 5" />
+      <line x1={s(4.3)} y1={sy(6.8)} x2={s(0.2)} y2={sy(9.66)} stroke="var(--cad-grid)" strokeWidth={1} strokeDasharray="6 5" />
 
-      {/* Elevated technical roof slab + 1,000L Water Tank at Y=+10.00..+11.45 m */}
+      {/* Elevated technical roof slab + 1,000L Water Tank at Y=+9.80..+11.25 m */}
       <rect x={nx(4.3)} y={sy(ELEVATIONS.tumRoof.y)} width={s(1.8)} height={s(0.14)} fill="var(--cad-slab)" stroke="var(--cad-ink)" strokeWidth={1.4} />
       {tankItem && (
         <rect
@@ -1109,10 +1108,10 @@ function renderElevNorth(showWindSun: boolean): React.ReactElement {
           strokeWidth={1.4}
         />
       )}
-      <text x={nx(3.45)} y={sy(11.65)} textAnchor="middle" fontSize={10} fontWeight={800} fill="var(--cad-accent)">
-        Bồn 1.000L (+10,00 m)
+      <text x={nx(3.45)} y={sy(11.45)} textAnchor="middle" fontSize={10} fontWeight={800} fill="var(--cad-accent)">
+        Bồn 1.000L (+9,80 m)
       </text>
-      <text x={s(2.4)} y={sy(8.5)} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--cad-wind)">
+      <text x={s(2.4)} y={sy(8.3)} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--cad-wind)">
         Giếng thoáng đứng hở
       </text>
 
@@ -1156,7 +1155,7 @@ function renderElevNorth(showWindSun: boolean): React.ReactElement {
           • Tầng Tum: Giếng thoáng đứng không đổ sàn mái, thoát khí nóng đối lưu
         </text>
         <text x={20} y={188} fontSize={12} fill="var(--cad-ink)">
-          • Bồn nước 1.000 L đặt nâng lên sàn mái kỹ thuật +10,00 m (cột áp 4,30 m)
+          • Bồn nước 1.000 L đặt nâng lên sàn mái kỹ thuật +9,80 m (cột áp 4,20 m)
         </text>
       </g>
     </g>

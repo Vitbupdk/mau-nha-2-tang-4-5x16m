@@ -578,8 +578,11 @@ function buildStairFlight(
     westFlightWidthM,
     railingGapM,
     eastFlightWidthM,
-    zStart,
-    zEnd,
+    midLandingZStart,
+    midLandingZEnd,
+    flightZStart,
+    flightZEnd,
+    hasMidStep,
   } = spec;
 
   const westX0 = xStart;
@@ -587,10 +590,12 @@ function buildStairFlight(
   const gapMidX = westX1 + railingGapM / 2;
   const eastX0 = westX1 + railingGapM;
   const eastX1 = Math.min(xEnd, eastX0 + eastFlightWidthM);
-  const landingZ0 = zStart + treadsPerFlight * treadDepthM;
 
   const treadThick = 0.04;
-  const landingTopY = baseY + treadsPerFlight * riserHeightM;
+  // Flight 1 has 8 treads + 1 step onto West mid-landing = 9h
+  const westLandingTopY = baseY + (treadsPerFlight + 1) * riserHeightM;
+  // 1 straight mid-step between West (9h) and East (10h) mid-landing
+  const eastLandingTopY = baseY + (treadsPerFlight + (hasMidStep ? 2 : 1)) * riserHeightM;
 
   // Helper to place a slim angled dark-steel stringer beam underneath floating treads
   const addSlopedStringer = (xCenter: number, zA: number, yA: number, zB: number, yB: number) => {
@@ -606,11 +611,11 @@ function buildStairFlight(
     parent.add(beam);
   };
 
-  // West flight: floating oak treads (no solid risers!)
+  // Flight 1 (West X=0.20..1.10): floating oak treads rising North (Z=7.90) -> South (Z=5.90)
   for (let i = 0; i < treadsPerFlight; i++) {
     const stepTopY = baseY + (i + 1) * riserHeightM;
-    const stepZ0 = zStart + i * treadDepthM;
-    const stepZ1 = stepZ0 + treadDepthM;
+    const stepZ1 = flightZEnd - i * treadDepthM;
+    const stepZ0 = stepZ1 - treadDepthM;
     addBounds(
       parent,
       westX0 + 0.015,
@@ -622,23 +627,33 @@ function buildStairFlight(
       treadMat,
     );
   }
-  // Twin slim steel stringers under West flight
-  addSlopedStringer(westX0 + 0.18, zStart + 0.1, baseY + riserHeightM - 0.075, landingZ0 - 0.1, landingTopY - 0.075);
-  addSlopedStringer(westX1 - 0.18, zStart + 0.1, baseY + riserHeightM - 0.075, landingZ0 - 0.1, landingTopY - 0.075);
+  addSlopedStringer(westX0 + 0.18, flightZEnd - 0.1, baseY + riserHeightM - 0.075, flightZStart + 0.1, westLandingTopY - 0.075);
+  addSlopedStringer(westX1 - 0.18, flightZEnd - 0.1, baseY + riserHeightM - 0.075, flightZStart + 0.1, westLandingTopY - 0.075);
 
-  // Mid-landing at North end: slim steel perimeter frame + floating oak deck
-  addBounds(parent, westX0, eastX1, landingTopY - 0.09, landingTopY - treadThick, landingZ0, landingZ0 + 0.05, steelStringerMat);
-  addBounds(parent, westX0, eastX1, landingTopY - 0.09, landingTopY - treadThick, zEnd - 0.05, zEnd, steelStringerMat);
-  addBounds(parent, westX0, westX0 + 0.05, landingTopY - 0.09, landingTopY - treadThick, landingZ0, zEnd, steelStringerMat);
-  addBounds(parent, eastX1 - 0.05, eastX1, landingTopY - 0.09, landingTopY - treadThick, landingZ0, zEnd, steelStringerMat);
-  addBounds(parent, westX0, eastX1, landingTopY - treadThick, landingTopY, landingZ0, zEnd, treadMat);
+  // South Mid-Landing (Z=5.00..5.90): West half (9h) + 1 straight step (X=1.10..1.15) + East half (10h)
+  addBounds(parent, westX0, westX1, westLandingTopY - 0.09, westLandingTopY - treadThick, midLandingZStart, midLandingZStart + 0.05, steelStringerMat);
+  addBounds(parent, westX0, westX1, westLandingTopY - 0.09, westLandingTopY - treadThick, midLandingZEnd - 0.05, midLandingZEnd, steelStringerMat);
+  addBounds(parent, westX0, westX0 + 0.05, westLandingTopY - 0.09, westLandingTopY - treadThick, midLandingZStart, midLandingZEnd, steelStringerMat);
+  addBounds(parent, westX0, westX1, westLandingTopY - treadThick, westLandingTopY, midLandingZStart, midLandingZEnd, treadMat);
 
-  // East flight: floating oak treads rising North -> South toward upper slab
+  if (hasMidStep) {
+    // Straight center step bridging West (9h) -> East (10h) across X=1.10..1.15 (0 winders!)
+    addBounds(parent, westX1, eastX0, westLandingTopY - 0.09, eastLandingTopY - treadThick, midLandingZStart, midLandingZEnd, steelStringerMat);
+    addBounds(parent, westX1, eastX0, eastLandingTopY - treadThick, eastLandingTopY, midLandingZStart, midLandingZEnd, treadMat);
+  }
+
+  addBounds(parent, eastX0, eastX1, eastLandingTopY - 0.09, eastLandingTopY - treadThick, midLandingZStart, midLandingZStart + 0.05, steelStringerMat);
+  addBounds(parent, eastX0, eastX1, eastLandingTopY - 0.09, eastLandingTopY - treadThick, midLandingZEnd - 0.05, midLandingZEnd, steelStringerMat);
+  addBounds(parent, eastX1 - 0.05, eastX1, eastLandingTopY - 0.09, eastLandingTopY - treadThick, midLandingZStart, midLandingZEnd, steelStringerMat);
+  addBounds(parent, eastX0, eastX1, eastLandingTopY - treadThick, eastLandingTopY, midLandingZStart, midLandingZEnd, treadMat);
+
+  // Flight 2 (East X=1.15..2.05): floating oak treads rising South (Z=5.90) -> North (Z=7.90) onto concrete top landing
+  const flight2StartStep = treadsPerFlight + (hasMidStep ? 3 : 2); // 11h
   for (let i = 0; i < treadsPerFlight; i++) {
-    const stepIndex = treadsPerFlight + 1 + i;
+    const stepIndex = flight2StartStep + i;
     const stepTopY = baseY + stepIndex * riserHeightM;
-    const stepZ1 = landingZ0 - i * treadDepthM;
-    const stepZ0 = stepZ1 - treadDepthM;
+    const stepZ0 = flightZStart + i * treadDepthM;
+    const stepZ1 = stepZ0 + treadDepthM;
     addBounds(
       parent,
       eastX0 + 0.015,
@@ -652,20 +667,20 @@ function buildStairFlight(
   }
   addSlopedStringer(
     eastX0 + 0.18,
-    landingZ0 - 0.1,
-    landingTopY + riserHeightM - 0.075,
-    zStart + 0.1,
+    flightZStart + 0.1,
+    eastLandingTopY + riserHeightM - 0.075,
+    flightZEnd - 0.05,
     baseY + spec.risers * riserHeightM - 0.075,
   );
   addSlopedStringer(
     eastX1 - 0.18,
-    landingZ0 - 0.1,
-    landingTopY + riserHeightM - 0.075,
-    zStart + 0.1,
+    flightZStart + 0.1,
+    eastLandingTopY + riserHeightM - 0.075,
+    flightZEnd - 0.05,
     baseY + spec.risers * riserHeightM - 0.075,
   );
 
-  // 10mm glass balustrades + slim oak handrails
+  // 10mm glass balustrades + slim oak handrails (confined to Z=5.90..7.90, leaving mid-landing & Z=7.90..8.80 top landing open!)
   const railH = 0.9;
   const glassThick = spec.railingGlassThicknessMm / 1000;
 
@@ -691,45 +706,21 @@ function buildStairFlight(
     parent.add(rail);
   };
 
-  addSlopedRailing(gapMidX, zStart, baseY + riserHeightM, landingZ0, landingTopY);
+  addSlopedRailing(gapMidX, flightZEnd, baseY + riserHeightM, flightZStart, westLandingTopY);
   addSlopedRailing(
     eastX0 - 0.012,
-    landingZ0,
-    landingTopY + riserHeightM,
-    zStart,
+    flightZStart,
+    eastLandingTopY + riserHeightM,
+    flightZEnd,
     baseY + spec.risers * riserHeightM,
   );
-  // Outer glass guardrail along East edge of East flight overlooking atrium garden
+  // Outer glass guardrail along East edge of Flight 2 overlooking atrium garden (ends cleanly at Z=7.90)
   addSlopedRailing(
     eastX1 - 0.01,
-    landingZ0,
-    landingTopY + riserHeightM,
-    zStart,
+    flightZStart,
+    eastLandingTopY + riserHeightM,
+    flightZEnd,
     baseY + spec.risers * riserHeightM,
-  );
-
-  // Turnaround glass cap at mid-landing center
-  addBounds(
-    parent,
-    gapMidX - glassThick / 2,
-    gapMidX + glassThick / 2,
-    landingTopY,
-    landingTopY + railH,
-    landingZ0,
-    landingZ0 + 0.35,
-    glassMat,
-    false,
-    false,
-  );
-  addBounds(
-    parent,
-    gapMidX - 0.022,
-    gapMidX + 0.022,
-    landingTopY + railH,
-    landingTopY + railH + 0.04,
-    landingZ0,
-    landingZ0 + 0.36,
-    handrailMat,
   );
 }
 
@@ -746,10 +737,10 @@ function buildArchedBalconyPortal(
   const width = HOUSE_SPEC.lot.widthM; // 4.50
   const archSpanLeft = 0.28;
   const archSpanRight = 4.22;
-  const archSpringY = 2.05;
+  const archSpringY = 2.0;
   const archRadiusX = (archSpanRight - archSpanLeft) / 2; // 1.97
   const archCenterX = (archSpanLeft + archSpanRight) / 2; // 2.25
-  const archRadiusY = 1.02;
+  const archRadiusY = 0.98;
 
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
@@ -901,8 +892,8 @@ export function buildHouseScene(): HouseSceneParts {
 
   // T1 structural slab base & non-overlapping zone finishes (inset 2 cm on X/Z to prevent coplanar Z-fighting)
   addBounds(floor1Group, 0.02, 4.48, -0.2, -0.03, 0.02, 15.98, mats.slabConcrete);
-  addBounds(floor1Group, 0.2, 4.3, -0.03, yT1, 0.0, 1.54, mats.porchTile);
-  addBounds(floor1Group, 0.2, 4.3, -0.03, yT1, 1.54, 14.5, mats.marbleFloor);
+  addBounds(floor1Group, 0.2, 4.3, -0.03, yT1, 0.0, 1.44, mats.porchTile);
+  addBounds(floor1Group, 0.2, 4.3, -0.03, yT1, 1.44, 14.5, mats.marbleFloor);
   addBounds(floor1Group, 0.2, 2.7, -0.03, yT1 - 0.01, 14.5, 15.8, mats.courtyardGround);
   addBounds(floor1Group, 2.7, 4.3, -0.03, yT1, 14.5, 15.8, mats.wetTile);
 
@@ -913,7 +904,7 @@ export function buildHouseScene(): HouseSceneParts {
     }
   }
 
-  // T1 -> T2 Open-Riser Floating Oak Stair on Slim Dark-Steel Stringers (21 risers, Bay 2 Z=5.20..8.60)
+  // T1 -> T2 Open-Riser Floating Oak Stair on Slim Dark-Steel Stringers (19 risers, Bay 2 Z=5.00..8.80)
   buildStairFlight(
     floor1Group,
     STAIRS.t1ToT2,
@@ -925,13 +916,13 @@ export function buildHouseScene(): HouseSceneParts {
   );
 
   // ============================================================================
-  // 2. FLOOR 2 GROUP (T2 Slab +3.60 minus SLAB_CUTOUTS, Portal, Louvers, SSOT Walls)
+  // 2. FLOOR 2 GROUP (T2 Slab +3.50 minus SLAB_CUTOUTS, Portal, Louvers, SSOT Walls)
   // ============================================================================
-  const yT2 = ELEVATIONS.t2.y; // 3.60
-  const hT2 = ELEVATIONS.t2.floorToFloorHeight ?? 3.4; // 3.40
+  const yT2 = ELEVATIONS.t2.y; // 3.50
+  const hT2 = ELEVATIONS.t2.floorToFloorHeight ?? 3.3; // 3.30
   const slabT2 = 0.16;
 
-  // T2 structural slab: full 4.50 x 16.00 minus SLAB_CUTOUTS for T2 floor (zero overlaps)
+  // T2 structural slab: full 4.50 x 16.00 minus SLAB_CUTOUTS for T2 floor (zero overlaps; keeps Z=7.90..8.80 top landing solid!)
   const t2CutoutRects: Rect2D[] = SLAB_CUTOUTS.filter(
     (c) => c.floor === 'T2' && c.level === 'floor',
   ).map((c) => ({ x0: c.x, x1: c.x + c.w, z0: c.z, z1: c.z + c.d }));
@@ -940,15 +931,16 @@ export function buildHouseScene(): HouseSceneParts {
     addBounds(floor2Group, r.x0, r.x1, yT2 - slabT2, yT2 - 0.02, r.z0, r.z1, mats.slabConcrete);
   }
 
-  // T2 non-overlapping floor finishes
+  // T2 non-overlapping floor finishes (V2-B boundaries, including real Z=7.90..8.69 top landing)
   addBounds(floor2Group, 0.2, 4.3, yT2 - 0.02, yT2, 0.02, 0.99, mats.terraceTile); // Balcony
-  addBounds(floor2Group, 0.2, 2.84, yT2 - 0.02, yT2, 0.99, 5.09, mats.woodFloor); // Master West
-  addBounds(floor2Group, 2.84, 4.3, yT2 - 0.02, yT2, 0.99, 3.24, mats.woodFloor); // Master East South
-  addBounds(floor2Group, 2.84, 4.3, yT2 - 0.02, yT2, 3.24, 5.09, mats.wetTile); // Master En-suite WC
-  addBounds(floor2Group, 2.05, 3.04, yT2 - 0.02, yT2, 5.09, 8.6, mats.woodFloor); // Bay 2 Center Landing
-  addBounds(floor2Group, 3.04, 4.3, yT2 - 0.02, yT2, 5.09, 7.56, mats.wetTile); // Common WC + Dry Lavabo
-  addBounds(floor2Group, 3.04, 4.3, yT2 - 0.02, yT2, 7.56, 8.6, mats.woodFloor); // East Corridor Turn
-  addBounds(floor2Group, 0.2, 4.3, yT2 - 0.02, yT2, 8.6, 14.39, mats.woodFloor); // PN2 + Corridor + PN3
+  addBounds(floor2Group, 0.2, 2.84, yT2 - 0.02, yT2, 0.99, 4.89, mats.woodFloor); // Master West
+  addBounds(floor2Group, 2.84, 4.3, yT2 - 0.02, yT2, 0.99, 3.09, mats.woodFloor); // Master East South
+  addBounds(floor2Group, 2.84, 4.3, yT2 - 0.02, yT2, 3.09, 4.89, mats.wetTile); // Master En-suite WC
+  addBounds(floor2Group, 0.2, 2.05, yT2 - 0.02, yT2, 7.9, 8.69, mats.woodFloor); // Concrete Top Landing (Sảnh chiếu tới)
+  addBounds(floor2Group, 2.05, 3.04, yT2 - 0.02, yT2, 4.89, 8.69, mats.woodFloor); // Bay 2 Center Landing
+  addBounds(floor2Group, 3.04, 4.3, yT2 - 0.02, yT2, 4.89, 7.65, mats.wetTile); // Common WC + Dry Lavabo
+  addBounds(floor2Group, 3.04, 4.3, yT2 - 0.02, yT2, 7.65, 8.69, mats.woodFloor); // East Corridor Turn
+  addBounds(floor2Group, 0.2, 4.3, yT2 - 0.02, yT2, 8.69, 14.39, mats.woodFloor); // PN2 + Corridor + PN3
   addBounds(floor2Group, 2.3, 4.3, yT2 - 0.02, yT2, 14.39, 15.88, mats.terraceTile); // Bay 5 East Loggia (West 0.20..2.30 is OPEN TO SKY!)
 
   // Signature T2 Arched Front Balcony Portal (Z = 0.00..0.22)
@@ -959,7 +951,7 @@ export function buildHouseScene(): HouseSceneParts {
   for (let i = 0; i < louverCount; i++) {
     const lx = 0.38 + i * 0.16;
     const dx = lx - 2.25;
-    const archTopAtX = 2.05 + 1.02 * Math.sqrt(Math.max(0.05, 1 - (dx / 1.97) ** 2));
+    const archTopAtX = 2.0 + 0.98 * Math.sqrt(Math.max(0.05, 1 - (dx / 1.97) ** 2));
     const louverH = Math.max(0.6, archTopAtX - 0.15);
     const louver = new THREE.Mesh(new THREE.BoxGeometry(0.04, louverH, 0.12), mats.sunLouver);
     louver.position.set(lx, yT2 + louverH / 2 + 0.05, 0.15);
@@ -976,15 +968,15 @@ export function buildHouseScene(): HouseSceneParts {
     }
   }
 
-  // T2 Stairwell glass guardrail along X = 2.05 (leaving Z = 5.20..6.05 open for stair step-off)
-  addBounds(floor2Group, 2.03, 2.05, yT2, yT2 + 0.92, 6.05, 8.6, mats.glassRailing, false, false);
-  addBounds(floor2Group, 2.01, 2.07, yT2 + 0.92, yT2 + 0.96, 6.05, 8.6, mats.oakTread);
+  // T2 Stairwell glass guardrail along X = 2.05 ONLY spans Z = 5.00..7.90 (NEVER blocks Z = 7.90..8.80 top landing!)
+  addBounds(floor2Group, 2.03, 2.05, yT2, yT2 + 0.92, 5.0, 7.9, mats.glassRailing, false, false);
+  addBounds(floor2Group, 2.01, 2.07, yT2 + 0.92, yT2 + 0.96, 5.0, 7.9, mats.oakTread);
 
   // Juliet safety guardrail on PN3 slider half overlooking Bay 5 void (X = 1.35..2.25, Z = 14.51)
   addBounds(floor2Group, 1.35, 2.25, yT2, yT2 + 1.01, 14.51, 14.53, mats.glassRailing, false, false);
   addBounds(floor2Group, 1.35, 2.25, yT2 + 1.01, yT2 + 1.05, 14.5, 14.54, mats.aluDark);
 
-  // T2 -> T3 Open-Riser Floating Stair (19 risers, Bay 2 Z=5.20..8.60)
+  // T2 -> T3 Open-Riser Floating Stair (19 risers, Bay 2 Z=5.00..8.80)
   buildStairFlight(
     floor2Group,
     STAIRS.t2ToT3,
@@ -996,13 +988,14 @@ export function buildHouseScene(): HouseSceneParts {
   );
 
   // ============================================================================
-  // 3. FLOOR 3 GROUP (T3/Tum Slab +7.00, Pergola, SSOT Walls, Open Bay 5 Shaft)
+  // 3. FLOOR 3 GROUP (T3/Tum Slab +6.80, Pergola, SSOT Walls, Open Bay 5 Shaft)
   // ============================================================================
-  const yT3 = ELEVATIONS.t3.y; // 7.00
+  const yT3 = ELEVATIONS.t3.y; // 6.80
   const slabT3 = 0.16;
 
   // T3 structural slab covers Z = 0.00..14.50 (Bay 5 Z = 14.50..16.00 is completely unroofed vertical shaft)
-  // Cut out stairwell (X=0.20..2.05, Z=5.20..8.60) and skylight lightwell extension (X=2.05..2.65, Z=5.80..8.00)
+  // Cut out stairwell (X=0.20..2.05, Z=5.00..7.90) and skylight lightwell extension (X=2.05..2.65, Z=5.40..7.60)
+  // NEVER cuts Z=7.90..8.80 concrete top landing!
   const t3CutoutRects: Rect2D[] = [
     ...SLAB_CUTOUTS.filter((c) => c.floor === 'T3' && c.level === 'floor').map((c) => ({
       x0: c.x,
@@ -1017,25 +1010,26 @@ export function buildHouseScene(): HouseSceneParts {
     addBounds(floor3Group, r.x0, r.x1, yT3 - slabT3, yT3 - 0.02, r.z0, r.z1, mats.slabConcrete);
   }
 
-  // T3 non-overlapping floor finishes
-  addBounds(floor3Group, 0.2, 4.3, yT3 - 0.02, yT3, 0.22, 5.09, mats.terraceTile); // Bay 1 Front Terrace
-  addBounds(floor3Group, 2.05, 4.3, yT3 - 0.02, yT3, 5.09, SKYLIGHT.zStart, mats.woodFloor); // Tum Hall South
+  // T3 non-overlapping floor finishes (including Z=7.90..8.69 concrete top landing)
+  addBounds(floor3Group, 0.2, 4.3, yT3 - 0.02, yT3, 0.22, 4.89, mats.terraceTile); // Bay 1 Front Terrace
+  addBounds(floor3Group, 2.05, 4.3, yT3 - 0.02, yT3, 4.89, SKYLIGHT.zStart, mats.woodFloor); // Tum Hall South
   addBounds(floor3Group, SKYLIGHT.xEnd, 4.3, yT3 - 0.02, yT3, SKYLIGHT.zStart, SKYLIGHT.zEnd, mats.woodFloor); // Tum Hall East
-  addBounds(floor3Group, 2.05, 4.3, yT3 - 0.02, yT3, SKYLIGHT.zEnd, 8.49, mats.woodFloor); // Tum Hall North
-  addBounds(floor3Group, 0.2, 4.3, yT3 - 0.02, yT3, 8.49, 11.39, mats.woodFloor); // Worship + East Corridor
-  addBounds(floor3Group, 0.2, 4.3, yT3 - 0.02, yT3, 11.39, 14.4, mats.terraceTile); // Laundry Terrace
+  addBounds(floor3Group, 2.05, 4.3, yT3 - 0.02, yT3, SKYLIGHT.zEnd, 7.9, mats.woodFloor); // Tum Hall NE beside stair
+  addBounds(floor3Group, 0.2, 4.3, yT3 - 0.02, yT3, 7.9, 8.69, mats.woodFloor); // T3 Concrete Top Landing (Sảnh chiếu tới)
+  addBounds(floor3Group, 0.2, 4.3, yT3 - 0.02, yT3, 8.69, 11.49, mats.woodFloor); // Worship + East Corridor
+  addBounds(floor3Group, 0.2, 4.3, yT3 - 0.02, yT3, 11.49, 14.4, mats.terraceTile); // Laundry Terrace
 
-  // T3 Front Terrace Rooftop Pergola matching BAYS[0] (Z = 0.45..5.05, Y = +9.68)
+  // T3 Front Terrace Rooftop Pergola matching BAYS[0] (Z = 0.45..4.85, Y = +9.48)
   const pergY = yT3 + 2.68;
   for (const px of [0.22, 4.2]) {
-    for (const pz of [0.55, 4.85]) {
+    for (const pz of [0.55, 4.65]) {
       addBounds(floor3Group, px, px + 0.08, yT3, pergY, pz, pz + 0.08, mats.aluDark);
     }
-    addBounds(floor3Group, px, px + 0.08, pergY, pergY + 0.12, 0.45, 5.05, mats.aluDark);
+    addBounds(floor3Group, px, px + 0.08, pergY, pergY + 0.12, 0.45, 4.85, mats.aluDark);
   }
   const slatCount = 11;
   for (let i = 0; i < slatCount; i++) {
-    const sz = 0.65 + i * 0.4;
+    const sz = 0.65 + i * 0.39;
     addBounds(floor3Group, 0.2, 4.3, pergY + 0.12, pergY + 0.22, sz, sz + 0.07, mats.sunLouver);
   }
 
@@ -1046,19 +1040,23 @@ export function buildHouseScene(): HouseSceneParts {
     }
   }
 
-  // T3 Skylight/Stairwell glass guardrail along X = 2.65 & return at Z = 8.00
+  // T3 Skylight/Stairwell glass guardrail ONLY spans within Z=5.00..7.90 (NEVER blocks Z=7.90..8.80!)
+  addBounds(floor3Group, 2.03, 2.05, yT3, yT3 + 0.92, 5.0, SKYLIGHT.zStart, mats.glassRailing, false, false);
+  addBounds(floor3Group, 2.01, 2.07, yT3 + 0.92, yT3 + 0.96, 5.0, SKYLIGHT.zStart, mats.oakTread);
   addBounds(floor3Group, SKYLIGHT.xEnd - 0.02, SKYLIGHT.xEnd, yT3, yT3 + 0.92, SKYLIGHT.zStart, SKYLIGHT.zEnd, mats.glassRailing, false, false);
   addBounds(floor3Group, SKYLIGHT.xEnd - 0.04, SKYLIGHT.xEnd + 0.02, yT3 + 0.92, yT3 + 0.96, SKYLIGHT.zStart, SKYLIGHT.zEnd, mats.oakTread);
   addBounds(floor3Group, 2.05, SKYLIGHT.xEnd, yT3, yT3 + 0.92, SKYLIGHT.zStart - 0.02, SKYLIGHT.zStart, mats.glassRailing, false, false);
   addBounds(floor3Group, 2.05, SKYLIGHT.xEnd, yT3 + 0.92, yT3 + 0.96, SKYLIGHT.zStart - 0.03, SKYLIGHT.zStart + 0.03, mats.oakTread);
   addBounds(floor3Group, 2.05, SKYLIGHT.xEnd, yT3, yT3 + 0.92, SKYLIGHT.zEnd, SKYLIGHT.zEnd + 0.02, mats.glassRailing, false, false);
   addBounds(floor3Group, 2.05, SKYLIGHT.xEnd, yT3 + 0.92, yT3 + 0.96, SKYLIGHT.zEnd - 0.03, SKYLIGHT.zEnd + 0.03, mats.oakTread);
+  addBounds(floor3Group, 2.03, 2.05, yT3, yT3 + 0.92, SKYLIGHT.zEnd, 7.9, mats.glassRailing, false, false);
+  addBounds(floor3Group, 2.01, 2.07, yT3 + 0.92, yT3 + 0.96, SKYLIGHT.zEnd, 7.9, mats.oakTread);
 
-  // Elevated +10.00 m compact technical water-tank pad (X=2.50..4.30, Z=12.80..14.50) in floor3Group
+  // Elevated +9.80 m compact technical water-tank pad (X=2.50..4.30, Z=12.80..14.50) in floor3Group
   // so t3-water-tank stays grounded in floor-3 while the Laundry below remains open & visible.
-  const yRoof = ELEVATIONS.tumRoof.y; // 10.00
+  const yRoof = ELEVATIONS.tumRoof.y; // 9.80
   const roofThick = 0.18;
-  const tankPadBottomY = yRoof - roofThick; // 9.82
+  const tankPadBottomY = yRoof - roofThick; // 9.62
   addBounds(floor3Group, 2.5, 4.3, tankPadBottomY, yRoof, 12.8, 14.5, mats.exteriorStucco);
   addBounds(floor3Group, 2.5, 2.6, yT3, tankPadBottomY - 0.12, 12.82, 12.92, mats.aluDark);
   addBounds(floor3Group, 2.5, 2.6, yT3, tankPadBottomY - 0.12, 14.28, 14.38, mats.aluDark);
@@ -1067,33 +1065,33 @@ export function buildHouseScene(): HouseSceneParts {
   addBounds(floor3Group, 2.6, 4.3, tankPadBottomY - 0.12, tankPadBottomY, 14.38, 14.48, mats.aluDark);
 
   // ============================================================================
-  // 4. ROOF GROUP (Tum Roof +10.00, Enlarged 4.40m2 Skylight +10.35, 12° PV, West Bay 4 Roof)
+  // 4. ROOF GROUP (Tum Roof +9.80, Enlarged 4.84m2 Skylight +10.15, 12° PV, West Bay 4 Roof)
   // ============================================================================
 
-  // Tum BTCT Roof Slab over Bay 2 & Bay 3 (Z = 5.09..11.50), inset inside exterior walls & subtracting SKYLIGHT cutout
+  // Tum BTCT Roof Slab over Bay 2 & Bay 3 (Z = 4.89..11.60), inset inside exterior walls & subtracting SKYLIGHT cutout
   const skylightRect: Rect2D = {
     x0: SKYLIGHT.xStart,
     x1: SKYLIGHT.xEnd,
     z0: SKYLIGHT.zStart,
     z1: SKYLIGHT.zEnd,
   };
-  for (const r of subtractRects({ x0: 0.2, x1: 4.3, z0: 5.09, z1: 11.5 }, [skylightRect])) {
+  for (const r of subtractRects({ x0: 0.2, x1: 4.3, z0: 4.89, z1: 11.6 }, [skylightRect])) {
     addBounds(roofGroup, r.x0, r.x1, yRoof - roofThick, yRoof, r.z0, r.z1, mats.exteriorStucco);
   }
 
   // Low roof perimeter parapets around Bay 2 & Bay 3
-  addBounds(roofGroup, 0.0, 4.5, yRoof, yRoof + 0.22, 5.09, 5.25, mats.exteriorStucco);
-  addBounds(roofGroup, 0.0, 4.5, yRoof, yRoof + 0.22, 11.34, 11.5, mats.exteriorStucco);
-  addBounds(roofGroup, 0.0, 0.16, yRoof, yRoof + 0.22, 5.25, 11.34, mats.exteriorStucco);
-  addBounds(roofGroup, 4.34, 4.5, yRoof, yRoof + 0.22, 5.25, 11.34, mats.exteriorStucco);
+  addBounds(roofGroup, 0.0, 4.5, yRoof, yRoof + 0.22, 4.89, 5.05, mats.exteriorStucco);
+  addBounds(roofGroup, 0.0, 4.5, yRoof, yRoof + 0.22, 11.44, 11.6, mats.exteriorStucco);
+  addBounds(roofGroup, 0.0, 0.16, yRoof, yRoof + 0.22, 5.05, 11.44, mats.exteriorStucco);
+  addBounds(roofGroup, 4.34, 4.5, yRoof, yRoof + 0.22, 5.05, 11.44, mats.exteriorStucco);
 
-  // Enlarged Bay 2 Skylight (2.00 x 2.20 m = 4.40 m2 at +10.35 m) + Operable Winter-Seal Dampers
-  const skX0 = SKYLIGHT.xStart; // 0.65
+  // Enlarged Bay 2 Skylight (2.20 x 2.20 m = 4.84 m2 at +10.15 m) + Operable Winter-Seal Dampers
+  const skX0 = SKYLIGHT.xStart; // 0.45
   const skX1 = SKYLIGHT.xEnd; // 2.65
-  const skZ0 = SKYLIGHT.zStart; // 5.80
-  const skZ1 = SKYLIGHT.zEnd; // 8.00
+  const skZ0 = SKYLIGHT.zStart; // 5.40
+  const skZ1 = SKYLIGHT.zEnd; // 7.60
   const curbLowerH = 0.17;
-  const curbTopY = yRoof + SKYLIGHT.curbHeightM; // 10.35
+  const curbTopY = yRoof + SKYLIGHT.curbHeightM; // 10.15
 
   // Lower waterproof curb around skylight opening
   addBounds(roofGroup, skX0 - 0.1, skX1 + 0.1, yRoof, yRoof + curbLowerH, skZ0 - 0.1, skZ0, mats.exteriorStucco);
@@ -1155,12 +1153,12 @@ export function buildHouseScene(): HouseSceneParts {
     mats.aluDark,
   );
 
-  // Tilted 12° South Solar PV Array over Bay 3 Worship Roof (Z = 8.60..11.50, Y = 10.15..10.75)
+  // Tilted 12° South Solar PV Array over Bay 3 Worship Roof (Z = 8.80..11.60, Y = 9.95..10.55)
   const pvGroup = new THREE.Group();
   pvGroup.name = 'solarPvArray';
   const tiltRad = (ELEVATIONS.solarPv.tiltDeg * Math.PI) / 180; // 12 deg
-  const pvCenterY = (ELEVATIONS.solarPv.yMin + ELEVATIONS.solarPv.yMax) / 2; // 10.45
-  pvGroup.position.set(2.25, pvCenterY, 10.05);
+  const pvCenterY = (ELEVATIONS.solarPv.yMin + ELEVATIONS.solarPv.yMax) / 2; // 10.25
+  pvGroup.position.set(2.25, pvCenterY, 10.2);
   pvGroup.rotation.x = tiltRad; // Tilted toward South (-Z)
 
   const panelW = 1.1;
@@ -1176,13 +1174,13 @@ export function buildHouseScene(): HouseSceneParts {
   roofGroup.add(pvGroup);
 
   for (const sx of [0.85, 2.25, 3.65]) {
-    addBounds(roofGroup, sx - 0.03, sx + 0.03, yRoof, 10.22, 9.0, 9.07, mats.solarFrame);
-    addBounds(roofGroup, sx - 0.03, sx + 0.03, yRoof, 10.66, 11.0, 11.07, mats.solarFrame);
+    addBounds(roofGroup, sx - 0.03, sx + 0.03, yRoof, 10.02, 9.15, 9.22, mats.solarFrame);
+    addBounds(roofGroup, sx - 0.03, sx + 0.03, yRoof, 10.46, 11.15, 11.22, mats.solarFrame);
   }
 
-  // Bay 4 Translucent Laundry Canopy (Z = 11.50..12.80, Y ≈ 9.80) + West Bay 4 Roof Slab (+10.00 m, X = 0.20..2.50, Z = 12.80..14.50)
+  // Bay 4 Translucent Laundry Canopy (Z = 11.60..12.80, Y ≈ 9.60) + West Bay 4 Roof Slab (+9.80 m, X = 0.20..2.50, Z = 12.80..14.50)
   for (const rx of [0.22, 1.55, 2.9, 4.22]) {
-    addBounds(roofGroup, rx, rx + 0.06, yT3 + 2.74, yT3 + 2.83, 11.5, 12.8, mats.aluDark);
+    addBounds(roofGroup, rx, rx + 0.06, yT3 + 2.74, yT3 + 2.83, 11.6, 12.8, mats.aluDark);
   }
   addBounds(
     roofGroup,
@@ -1190,7 +1188,7 @@ export function buildHouseScene(): HouseSceneParts {
     4.34,
     yT3 + 2.83,
     yT3 + 2.87,
-    11.5,
+    11.6,
     12.8,
     mats.polycarbonate,
     false,
@@ -1289,32 +1287,32 @@ export function buildHouseScene(): HouseSceneParts {
   });
 
   const windCurves: Array<{ points: THREE.Vector3[]; arrows: number; warm?: boolean }> = [
-    // 1. Main SE breeze: South porch (Z=0..1.6) -> T1 Living (Z=1.6..5.2) -> Bay 2 Green Atrium -> +10.35 Skylight East exhaust
+    // 1. Main SE breeze: South porch (Z=0..1.5) -> T1 Living (Z=1.5..5.0) -> Bay 2 Green Atrium (Z=5.4..7.6) -> +10.15 Skylight East exhaust
     {
       arrows: 6,
       points: [
         new THREE.Vector3(3.35, 1.3, -1.6),
         new THREE.Vector3(2.9, 1.35, 2.6),
-        new THREE.Vector3(2.4, 1.55, 5.8),
-        new THREE.Vector3(1.65, 2.2, 6.9),
-        new THREE.Vector3(1.65, 5.2, 6.9),
-        new THREE.Vector3(1.65, 8.6, 6.9),
-        new THREE.Vector3(1.75, 10.24, 6.9),
-        new THREE.Vector3(2.85, 10.36, 6.9),
+        new THREE.Vector3(2.4, 1.55, 5.4),
+        new THREE.Vector3(1.55, 2.2, 6.5),
+        new THREE.Vector3(1.55, 5.1, 6.5),
+        new THREE.Vector3(1.55, 8.4, 6.5),
+        new THREE.Vector3(1.65, 10.04, 6.5),
+        new THREE.Vector3(2.85, 10.16, 6.5),
       ],
     },
-    // 2. SE stream rising straight through Bay 2 open-riser stair treads -> +10.35 Skylight West exhaust
+    // 2. SE stream rising straight through Bay 2 open-riser stair treads -> +10.15 Skylight West exhaust
     {
       arrows: 5,
       warm: true,
       points: [
         new THREE.Vector3(2.5, 1.25, 0.8),
-        new THREE.Vector3(2.2, 1.4, 4.4),
-        new THREE.Vector3(1.25, 2.1, 6.8),
-        new THREE.Vector3(1.45, 5.4, 7.0),
-        new THREE.Vector3(1.45, 9.0, 7.0),
-        new THREE.Vector3(1.35, 10.24, 7.0),
-        new THREE.Vector3(0.42, 10.36, 7.0),
+        new THREE.Vector3(2.2, 1.4, 4.2),
+        new THREE.Vector3(1.25, 2.1, 6.4),
+        new THREE.Vector3(1.35, 5.2, 6.6),
+        new THREE.Vector3(1.35, 8.6, 6.6),
+        new THREE.Vector3(1.25, 10.04, 6.6),
+        new THREE.Vector3(0.25, 10.16, 6.6),
       ],
     },
     // 3. Dining & Kitchen -> T1 Rear Garden -> T2 Bay 5 Open Void (X=0.20..2.30) -> Open Sky
@@ -1325,8 +1323,8 @@ export function buildHouseScene(): HouseSceneParts {
         new THREE.Vector3(2.35, 1.45, 9.8),
         new THREE.Vector3(1.75, 1.6, 12.8),
         new THREE.Vector3(1.25, 2.2, 15.15),
-        new THREE.Vector3(1.25, 5.6, 15.2),
-        new THREE.Vector3(1.25, 9.6, 15.2),
+        new THREE.Vector3(1.25, 5.5, 15.2),
+        new THREE.Vector3(1.25, 9.4, 15.2),
       ],
     },
     // 4. North rear storm louvers (Y > 2.20 m) intake -> Kitchen/Dining cooling
@@ -1336,30 +1334,30 @@ export function buildHouseScene(): HouseSceneParts {
         new THREE.Vector3(1.4, 2.75, 16.4),
         new THREE.Vector3(1.5, 2.65, 15.1),
         new THREE.Vector3(1.9, 2.15, 12.2),
-        new THREE.Vector3(2.3, 1.85, 9.2),
-        new THREE.Vector3(1.85, 3.6, 7.2),
+        new THREE.Vector3(2.3, 1.85, 9.4),
+        new THREE.Vector3(1.75, 3.5, 6.8),
       ],
     },
     // 5. T2 South Balcony & Master -> Bay 2 Center Landing -> Skylight Stack
     {
       arrows: 4,
       points: [
-        new THREE.Vector3(3.15, 4.85, -0.8),
-        new THREE.Vector3(2.85, 4.9, 2.4),
-        new THREE.Vector3(2.45, 5.05, 6.2),
-        new THREE.Vector3(1.6, 7.4, 6.9),
-        new THREE.Vector3(1.6, 10.22, 6.9),
+        new THREE.Vector3(3.15, 4.75, -0.8),
+        new THREE.Vector3(2.85, 4.8, 2.4),
+        new THREE.Vector3(2.45, 4.95, 6.0),
+        new THREE.Vector3(1.55, 7.2, 6.5),
+        new THREE.Vector3(1.55, 10.02, 6.5),
       ],
     },
     // 6. T2 North Loggia -> PN3 -> Bay 3 East Corridor & Breezeblock -> Bay 2 Skylight Stack
     {
       arrows: 4,
       points: [
-        new THREE.Vector3(3.2, 4.85, 16.4),
-        new THREE.Vector3(3.15, 4.95, 13.0),
-        new THREE.Vector3(3.75, 5.95, 10.0),
-        new THREE.Vector3(2.55, 5.3, 7.9),
-        new THREE.Vector3(1.7, 7.6, 7.0),
+        new THREE.Vector3(3.2, 4.75, 16.4),
+        new THREE.Vector3(3.15, 4.85, 13.0),
+        new THREE.Vector3(3.75, 5.85, 10.2),
+        new THREE.Vector3(2.55, 5.2, 7.9),
+        new THREE.Vector3(1.6, 7.4, 6.6),
       ],
     },
   ];

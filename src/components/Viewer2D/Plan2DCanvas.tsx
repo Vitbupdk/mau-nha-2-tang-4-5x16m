@@ -67,17 +67,17 @@ const FLOOR_BY_MODE: Record<PlanFloorMode, FloorId> = {
 const PLAN_TITLES: Record<PlanFloorMode, { title: string; subtitle: string; code: string }> = {
   'plan-t1': {
     title: 'MẶT BẰNG TẦNG 1 (CỐT ±0,00)',
-    subtitle: 'Hiên xe – Khách độc lập – Thang hở cổ & Vườn giếng trời – Ăn & Bếp 5,90 m – Vườn sau thông trời',
+    subtitle: 'Hiên xe – Khách độc lập – Thang hở cổ 19 bậc & Vườn giếng trời – Ăn & Bếp 5,70 m – Vườn sau thông trời',
     code: 'KT-01',
   },
   'plan-t2': {
-    title: 'MẶT BẰNG TẦNG 2 (CỐT +3,60)',
-    subtitle: 'Ban công vòm – Ngủ chính & WC riêng – Sảnh/WC chung – PN2 & Hành lang bông gió – PN3 & Ô thông trời',
+    title: 'MẶT BẰNG TẦNG 2 (CỐT +3,50)',
+    subtitle: 'Ban công vòm – Ngủ chính & WC riêng – Chiếu tới thực 0,90 m & WC chung – PN2 & Hành lang bông gió – PN3 & Ô thông trời',
     code: 'KT-02',
   },
   'plan-t3': {
-    title: 'MẶT BẰNG TẦNG 3 / TUM (CỐT +7,00)',
-    subtitle: 'Sân thượng xanh – Giếng trời 4,40 m² – Phòng thờ – Giặt phơi & Bồn 1.000L (+10,00) – Giếng thoáng',
+    title: 'MẶT BẰNG TẦNG 3 / TUM (CỐT +6,80)',
+    subtitle: 'Sân thượng xanh – Chiếu tới thực & Giếng trời 4,84 m² – Phòng thờ – Giặt phơi & Bồn 1.000L (+9,80) – Giếng thoáng',
     code: 'KT-03',
   },
 };
@@ -93,34 +93,34 @@ interface LabelPlacement {
 
 const ROOM_LABELS: Record<FloorId, readonly LabelPlacement[]> = {
   T1: [
-    { roomId: 't1-porch', x: 2.85, z: 0.78, title: 'Hiên xanh & Xe máy', compact: true },
-    { roomId: 't1-living', x: 2.95, z: 3.35, title: 'Phòng khách độc lập' },
-    { roomId: 't1-stair-core', x: 1.12, z: 8.12, title: 'Thang hở 21 bậc', compact: true },
-    { roomId: 't1-atrium-passage', x: 3.55, z: 6.95, title: 'Vườn trời & Lối đi' },
-    { roomId: 't1-dining', x: 3.35, z: 10.05, title: 'Phòng ăn mở', rotate: -90, compact: true },
-    { roomId: 't1-kitchen', x: 1.12, z: 12.95, title: 'Bếp mở chữ L' },
+    { roomId: 't1-porch', x: 2.85, z: 0.72, title: 'Hiên xanh & Xe máy', compact: true },
+    { roomId: 't1-living', x: 2.95, z: 3.25, title: 'Phòng khách độc lập' },
+    { roomId: 't1-stair-core', x: 1.12, z: 8.38, title: 'Thang hở 19 bậc', compact: true },
+    { roomId: 't1-atrium-passage', x: 3.55, z: 6.9, title: 'Vườn trời & Lối đi' },
+    { roomId: 't1-dining', x: 3.35, z: 10.2, title: 'Phòng ăn mở', rotate: -90, compact: true },
+    { roomId: 't1-kitchen', x: 1.12, z: 13.0, title: 'Bếp mở chữ L' },
     { roomId: 't1-rear-courtyard', x: 1.35, z: 14.92, title: 'Vườn sau thông trời', compact: true },
     { roomId: 't1-wc', x: 3.32, z: 15.22, title: 'WC trệt', compact: true },
   ],
   T2: [
-    { roomId: 't2-balcony', x: 2.3, z: 0.7, title: 'Ban công vòm xanh', compact: true },
-    { roomId: 't2-master-bedroom', x: 3.25, z: 2.25, title: 'Phòng ngủ chính' },
-    { roomId: 't2-master-wc', x: 3.36, z: 3.55, title: 'WC riêng', compact: true },
-    { roomId: 't2-stair-well', x: 1.12, z: 8.05, title: 'Thang hở 19 bậc', compact: true },
-    { roomId: 't2-landing', x: 2.55, z: 6.75, title: 'Sảnh T2', rotate: -90, compact: true },
-    { roomId: 't2-wc-common', x: 3.72, z: 6.25, title: 'WC chung', compact: true },
-    { roomId: 't2-lavabo-alcove', x: 3.42, z: 7.24, title: 'Lavabo', compact: true },
-    { roomId: 't2-bedroom-2', x: 1.32, z: 9.85, title: 'Phòng ngủ 2', compact: true },
-    { roomId: 't2-east-corridor', x: 3.8, z: 10.05, title: 'Hành lang Đông', rotate: -90, compact: true },
+    { roomId: 't2-balcony', x: 2.3, z: 0.68, title: 'Ban công vòm xanh', compact: true },
+    { roomId: 't2-master-bedroom', x: 3.25, z: 2.15, title: 'Phòng ngủ chính' },
+    { roomId: 't2-master-wc', x: 3.36, z: 3.45, title: 'WC riêng', compact: true },
+    { roomId: 't2-stair-well', x: 1.12, z: 6.95, title: 'Thang hở 19 bậc', compact: true },
+    { roomId: 't2-landing', x: 2.55, z: 6.65, title: 'Sảnh T2', rotate: -90, compact: true },
+    { roomId: 't2-wc-common', x: 3.72, z: 6.1, title: 'WC chung', compact: true },
+    { roomId: 't2-lavabo-alcove', x: 3.42, z: 7.28, title: 'Lavabo', compact: true },
+    { roomId: 't2-bedroom-2', x: 1.32, z: 10.1, title: 'Phòng ngủ 2', compact: true },
+    { roomId: 't2-east-corridor', x: 3.8, z: 10.2, title: 'Hành lang Đông', rotate: -90, compact: true },
     { roomId: 't2-bedroom-3', x: 2.45, z: 13.15, title: 'Phòng ngủ 3' },
     { roomId: 't2-rear-loggia', x: 3.3, z: 14.95, title: 'Lô gia xanh', compact: true },
   ],
   T3: [
-    { roomId: 't3-front-terrace', x: 2.05, z: 3.85, title: 'Sân thượng xanh trước' },
-    { roomId: 't3-stair-enclosure', x: 1.12, z: 8.05, title: 'Lồng thang Tum', compact: true },
+    { roomId: 't3-front-terrace', x: 2.05, z: 3.7, title: 'Sân thượng xanh trước' },
+    { roomId: 't3-stair-enclosure', x: 1.12, z: 6.95, title: 'Lồng thang Tum', compact: true },
     { roomId: 't3-hall', x: 3.45, z: 6.9, title: 'Sảnh Tum' },
-    { roomId: 't3-worship', x: 1.7, z: 9.75, title: 'Phòng thờ' },
-    { roomId: 't3-east-corridor', x: 3.8, z: 10.05, title: 'Hành lang Đông', rotate: -90, compact: true },
+    { roomId: 't3-worship', x: 1.7, z: 9.85, title: 'Phòng thờ' },
+    { roomId: 't3-east-corridor', x: 3.8, z: 10.2, title: 'Hành lang Đông', rotate: -90, compact: true },
     { roomId: 't3-laundry', x: 1.55, z: 13.65, title: 'Sân giặt phơi' },
     { roomId: 't3-rear-shaft', x: 2.25, z: 15.25, title: 'Giếng thoáng đứng hở', compact: true },
   ],
@@ -645,7 +645,7 @@ function renderFurnitureSymbol(item: FurnitureItemSpec): React.ReactElement {
     }
     case 'tank': {
       const rad = Math.min(r.width, r.height) * 0.44;
-      const isElevated = item.y >= 10.0;
+      const isElevated = item.y >= 9.8;
       return (
         <g key={item.id}>
           <rect x={r.x} y={r.y} width={r.width} height={r.height} rx={4} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.2} strokeDasharray="4 3" />
@@ -663,7 +663,7 @@ function renderFurnitureSymbol(item: FurnitureItemSpec): React.ReactElement {
           </text>
           {isElevated && (
             <text x={cx} y={cy + 11} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="var(--cad-accent)">
-              +10,00m
+              +9,80m
             </text>
           )}
         </g>
@@ -714,33 +714,84 @@ function renderStairPlan(floor: FloorId): React.ReactElement {
   const wFlight = px(stair.westFlightWidthM);
   const gap = px(stair.railingGapM);
   const xEast = xWest + wFlight + gap;
+  const wEast = px(stair.eastFlightWidthM);
 
-  const zStart = stair.zStart; // 5.20
-  const treadsLen = stair.treadsLengthM; // 2.50 (T1) or 2.25 (T2)
-  const landingZStart = zStart + treadsLen; // 7.70 or 7.45
-  const landingZEnd = stair.zEnd; // 8.60
-  const treadCount = stair.treadsPerFlight; // 10 or 9
+  const midStart = stair.midLandingZStart; // 5.00
+  const midEnd = stair.midLandingZEnd; // 5.90
+  const flightStart = stair.flightZStart; // 5.90
+  const flightEnd = stair.flightZEnd; // 7.90
+  const topStart = stair.topLandingZStart; // 7.90
+  const topEnd = stair.topLandingZEnd; // 8.80
+  const treadCount = stair.treadsPerFlight; // 8
   const treadDepth = stair.treadDepthM; // 0.25
+  const treadsLen = flightEnd - flightStart; // 2.00
+  const midLen = midEnd - midStart; // 0.90
 
-  const treads = Array.from({ length: treadCount + 1 }, (_, i) => zStart + i * treadDepth);
+  const treads = Array.from({ length: treadCount + 1 }, (_, i) => flightStart + i * treadDepth);
+  const midZ = (midStart + midEnd) / 2;
 
   return (
     <g className="cad-stair">
-      {/* Landing slab */}
+      {/* Real concrete Top Landing (Sảnh chiếu tới Z=7.90..8.80) on T2 & T3 */}
+      {floor !== 'T1' && (
+        <g className="cad-top-landing">
+          <rect
+            x={xWest}
+            y={pz(topEnd - 0.11)}
+            width={px(floor === 'T2' ? 2.84 : 4.1)}
+            height={px(topEnd - 0.11 - topStart)}
+            fill="var(--cad-stair-fill)"
+            stroke="var(--cad-ink-muted)"
+            strokeWidth={1.1}
+            strokeDasharray="4 3"
+          />
+          <text
+            x={xWest + px(0.92)}
+            y={pz(8.3)}
+            textAnchor="middle"
+            fontSize={9.5}
+            fontWeight={700}
+            fill="var(--cad-accent)"
+          >
+            Sảnh chiếu tới
+          </text>
+        </g>
+      )}
+
+      {/* South Mid-Landing (Z=5.00..5.90): West half (9h) + 1 straight center step + East half (10h) */}
       <rect
         x={xWest}
-        y={pz(landingZEnd)}
-        width={px(stair.totalWidthM)}
-        height={px(stair.landingLengthM)}
+        y={pz(midEnd)}
+        width={wFlight}
+        height={px(midLen)}
         fill="var(--cad-stair-fill)"
         stroke="var(--cad-ink)"
         strokeWidth={1.3}
       />
+      <rect
+        x={xEast}
+        y={pz(midEnd)}
+        width={wEast}
+        height={px(midLen)}
+        fill="var(--cad-stair-fill)"
+        stroke="var(--cad-ink)"
+        strokeWidth={1.3}
+      />
+      {/* 1 straight center step between West (9h) & East (10h) mid-landing (0 winders!) */}
+      <rect
+        x={xWest + wFlight}
+        y={pz(midEnd)}
+        width={gap}
+        height={px(midLen)}
+        fill="var(--cad-stair-fill)"
+        stroke="var(--cad-ink)"
+        strokeWidth={1.2}
+      />
 
-      {/* West flight open-riser floating oak treads on slim steel stringers */}
+      {/* West Flight (X=0.20..1.10): rises North (7.90) -> South (5.90) */}
       <rect
         x={xWest}
-        y={pz(landingZStart)}
+        y={pz(flightEnd)}
         width={wFlight}
         height={px(treadsLen)}
         fill={stair.openRiser ? 'transparent' : 'var(--cad-stair-fill)'}
@@ -759,11 +810,11 @@ function renderStairPlan(floor: FloorId): React.ReactElement {
         />
       ))}
 
-      {/* East flight open-riser floating treads */}
+      {/* East Flight (X=1.15..2.05): rises South (5.90) -> North (7.90) onto concrete top landing */}
       <rect
         x={xEast}
-        y={pz(landingZStart)}
-        width={px(stair.eastFlightWidthM)}
+        y={pz(flightEnd)}
+        width={wEast}
         height={px(treadsLen)}
         fill={stair.openRiser ? 'transparent' : 'var(--cad-stair-fill)'}
         stroke="var(--cad-ink)"
@@ -774,74 +825,85 @@ function renderStairPlan(floor: FloorId): React.ReactElement {
           key={`e-tread-${idx}`}
           x1={xEast}
           y1={pz(zt)}
-          x2={xEast + px(stair.eastFlightWidthM)}
+          x2={xEast + wEast}
           y2={pz(zt)}
           stroke="var(--cad-ink-muted)"
           strokeWidth={1.1}
-          strokeDasharray={floor === 'T1' && idx < 4 ? '4 3' : undefined}
+          strokeDasharray={floor === 'T1' && idx >= 4 ? '4 3' : undefined}
         />
       ))}
 
-      {/* Center glass railing 10mm */}
+      {/* Center glass railing 10mm along flight span Z=5.90..7.90 (leaving mid-landing step Z=5.00..5.90 unobstructed) */}
       <rect
         x={xWest + wFlight + 1}
-        y={pz(landingZStart)}
+        y={pz(flightEnd)}
         width={gap - 2}
         height={px(treadsLen)}
         fill="var(--cad-glass)"
         opacity={0.75}
       />
 
-      {/* Glass guardrail along T2 central landing edge (X=2.05) */}
+      {/* Glass guardrail along T2 central landing edge (X=2.05) ONLY spans Z=5.00..7.90 (NEVER blocks Z=7.90..8.80) */}
       {floor === 'T2' && (
         <line
           x1={px(2.05)}
-          y1={pz(stair.zStart)}
+          y1={pz(midStart)}
           x2={px(2.05)}
-          y2={pz(stair.zEnd)}
+          y2={pz(flightEnd)}
           stroke="var(--cad-glass-stroke)"
           strokeWidth={3}
         />
       )}
 
-      {/* Cut break line across stair core */}
+      {/* T3 stairwell & skylight guardrails ONLY along cutout edges (NEVER blocks Z=7.90..8.80) */}
+      {floor === 'T3' && (
+        <g stroke="var(--cad-glass-stroke)" strokeWidth={2.8}>
+          <line x1={px(2.05)} y1={pz(midStart)} x2={px(2.05)} y2={pz(SKYLIGHT.zStart)} />
+          <line x1={px(2.05)} y1={pz(SKYLIGHT.zStart)} x2={px(SKYLIGHT.xEnd)} y2={pz(SKYLIGHT.zStart)} />
+          <line x1={px(SKYLIGHT.xEnd)} y1={pz(SKYLIGHT.zStart)} x2={px(SKYLIGHT.xEnd)} y2={pz(SKYLIGHT.zEnd)} />
+          <line x1={px(2.05)} y1={pz(SKYLIGHT.zEnd)} x2={px(SKYLIGHT.xEnd)} y2={pz(SKYLIGHT.zEnd)} />
+          <line x1={px(2.05)} y1={pz(SKYLIGHT.zEnd)} x2={px(2.05)} y2={pz(flightEnd)} />
+        </g>
+      )}
+
+      {/* Cut break line across stair flights */}
       {floor !== 'T3' ? (
         <g>
           <line
             x1={xWest - 6}
-            y1={pz(zStart + 1.35)}
-            x2={xEast + px(stair.eastFlightWidthM) + 6}
-            y2={pz(zStart + 1.75)}
+            y1={pz(flightStart + 0.8)}
+            x2={xEast + wEast + 6}
+            y2={pz(flightStart + 1.2)}
             stroke="var(--cad-ink)"
             strokeWidth={1.6}
           />
           <line
             x1={xWest - 6}
-            y1={pz(zStart + 1.43)}
-            x2={xEast + px(stair.eastFlightWidthM) + 6}
-            y2={pz(zStart + 1.83)}
+            y1={pz(flightStart + 0.88)}
+            x2={xEast + wEast + 6}
+            y2={pz(flightStart + 1.28)}
             stroke="var(--cad-ink)"
             strokeWidth={1.6}
           />
         </g>
       ) : null}
 
-      {/* Walkline & UP / DOWN direction arrow */}
+      {/* Walkline & UP / DOWN direction arrow: West N->S -> Mid-step -> East S->N onto Top Landing */}
       {floor !== 'T3' ? (
         <g>
           <polyline
-            points={`${xWest + wFlight / 2},${pz(zStart + 0.15)} ${xWest + wFlight / 2},${pz(landingZStart + stair.landingLengthM / 2)} ${xEast + px(stair.eastFlightWidthM) / 2},${pz(landingZStart + stair.landingLengthM / 2)} ${xEast + px(stair.eastFlightWidthM) / 2},${pz(zStart + 0.2)}`}
+            points={`${xWest + wFlight / 2},${pz(flightEnd - 0.05)} ${xWest + wFlight / 2},${pz(midZ)} ${xEast + wEast / 2},${pz(midZ)} ${xEast + wEast / 2},${pz(flightEnd + 0.1)}`}
             fill="none"
             stroke="var(--cad-accent)"
             strokeWidth={1.8}
             markerEnd="url(#arrow-up)"
           />
-          <circle cx={xWest + wFlight / 2} cy={pz(zStart + 0.15)} r={4} fill="var(--cad-accent)" />
+          <circle cx={xWest + wFlight / 2} cy={pz(flightEnd - 0.05)} r={4} fill="var(--cad-accent)" />
           <text
             x={xWest + wFlight / 2}
-            y={pz(zStart + 0.35)}
+            y={pz(flightEnd + 0.14)}
             textAnchor="middle"
-            fontSize={11}
+            fontSize={10.5}
             fontWeight={700}
             fill="var(--cad-accent)"
           >
@@ -851,7 +913,7 @@ function renderStairPlan(floor: FloorId): React.ReactElement {
       ) : (
         <g>
           <polyline
-            points={`${xEast + px(stair.eastFlightWidthM) / 2},${pz(zStart + 0.25)} ${xEast + px(stair.eastFlightWidthM) / 2},${pz(landingZStart + stair.landingLengthM / 2)} ${xWest + wFlight / 2},${pz(landingZStart + stair.landingLengthM / 2)} ${xWest + wFlight / 2},${pz(zStart + 0.25)}`}
+            points={`${xEast + wEast / 2},${pz(flightEnd)} ${xEast + wEast / 2},${pz(midZ)} ${xWest + wFlight / 2},${pz(midZ)} ${xWest + wFlight / 2},${pz(flightEnd - 0.08)}`}
             fill="none"
             stroke="var(--cad-accent)"
             strokeWidth={1.6}
@@ -859,8 +921,8 @@ function renderStairPlan(floor: FloorId): React.ReactElement {
             markerEnd="url(#arrow-up)"
           />
           <text
-            x={xEast + px(stair.eastFlightWidthM) / 2}
-            y={pz(zStart + 0.38)}
+            x={xEast + wEast / 2}
+            y={pz(flightEnd + 0.14)}
             textAnchor="middle"
             fontSize={10}
             fontWeight={700}
@@ -1047,7 +1109,7 @@ function renderSkylightOverlay(floor: FloorId): React.ReactElement {
       )}
       <rect x={cx - 54} y={cy - 14} width={108} height={28} rx={4} fill="var(--cad-paper)" opacity={0.92} />
       <text x={cx} y={cy - 1} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--cad-sky-stroke)">
-        {floor === 'T3' ? 'MÁI KÍNH +10,35' : 'GIẾNG TRỜI'}
+        {floor === 'T3' ? 'MÁI KÍNH +10,15' : 'GIẾNG TRỜI'}
       </text>
       <text x={cx} y={cy + 11} textAnchor="middle" fontSize={9.5} fill="var(--cad-ink-muted)">
         {formatM(SKYLIGHT.widthX)} × {formatM(SKYLIGHT.depthZ)} m
@@ -1061,7 +1123,7 @@ function renderWindSunOverlay(floor: FloorId): React.ReactElement {
     <g className="cad-wind-sun">
       {/* Natural SE -> Skylight -> North ventilation flow arrows */}
       <path
-        d={`M ${px(3.2)} ${pz(-0.6)} C ${px(3.1)} ${pz(1.8)}, ${px(3.2)} ${pz(4.8)}, ${px(1.65)} ${pz(6.9)}`}
+        d={`M ${px(3.2)} ${pz(-0.6)} C ${px(3.1)} ${pz(1.8)}, ${px(3.2)} ${pz(4.8)}, ${px(1.55)} ${pz(6.5)}`}
         fill="none"
         stroke="var(--cad-wind)"
         strokeWidth={2.8}
@@ -1264,7 +1326,7 @@ function renderSidebarSheet(mode: PlanFloorMode, floor: FloorId): React.ReactEle
       </text>
 
       <text x={baseX} y={115} fontSize={12.5} fontWeight={800} fill="var(--cad-ink)">
-        PHÂN CHIA 5 KHOANG V2-A THEO CHIỀU SÂU
+        PHÂN CHIA 5 KHOANG V2-B THEO CHIỀU SÂU
       </text>
       {BAYS.map((bay) => {
         const yTop = pz(bay.zEnd);
