@@ -1,0 +1,27 @@
+{
+  "name": "nha-2-tang-4-5x16m",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive 2D & 3D architectural viewer for 4.5 x 16m 2-floor + 1 green tum townhouse in Phu Ly",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/houseSpec.test.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.4",
+    "@types/three": "^0.170.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}

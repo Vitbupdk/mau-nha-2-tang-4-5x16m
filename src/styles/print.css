@@ -1,0 +1,191 @@
+/* Screen defaults for print-only title block and CAD SVG scaling */
+.cad-svg {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+  font-family: 'Inter', 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+@keyframes cad-wind-flow {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+.cad-wind-sun path[stroke-dasharray] {
+  animation: cad-wind-flow 1.8s linear infinite;
+}
+
+.viewer2d-print-titleblock {
+  display: none;
+}
+
+@page {
+  size: A3 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-sizing: border-box;
+    animation: none !important;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+  }
+
+  /* Hide app chrome, navigation, floating docks, buttons, and non-2D panels */
+  header,
+  footer,
+  nav,
+  button,
+  .no-print,
+  .app-header,
+  .app-footer,
+  .viewer2d-toolbar,
+  .control-dock,
+  .dock-toggle-fab,
+  .viewer3d-dock,
+  .spec-panel {
+    display: none !important;
+  }
+
+  /* Reset wrapper layout so the 2D print frame fills the A3 landscape sheet */
+  .app-shell,
+  main,
+  .app-main,
+  .viewer-stage,
+  .viewer2d-root {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  /* Force crisp white-paper architectural ink palette even if user was in Dark mode */
+  .viewer2d-root {
+    --cad-paper: #ffffff !important;
+    --cad-panel: #f8fafc !important;
+    --cad-label-bg: #ffffff !important;
+    --cad-ink: #0f172a !important;
+    --cad-ink-muted: #334155 !important;
+    --cad-border: #64748b !important;
+    --cad-grid: #94a3b8 !important;
+    --cad-dim: #1e293b !important;
+    --cad-accent: #0f766e !important;
+    --cad-wall-ext: #0f172a !important;
+    --cad-wall-int: #334155 !important;
+    --cad-slab: #cbd5e1 !important;
+    --cad-stair-fill: #f8fafc !important;
+    --cad-outdoor: rgba(16, 185, 129, 0.1) !important;
+    --cad-wet: rgba(14, 165, 233, 0.08) !important;
+    --cad-worship: rgba(217, 119, 6, 0.08) !important;
+    --cad-utility: rgba(100, 116, 139, 0.08) !important;
+    --cad-plant-fill: rgba(34, 197, 94, 0.2) !important;
+    --cad-plant-leaf: rgba(22, 163, 74, 0.28) !important;
+    --cad-plant-stroke: #15803d !important;
+    --cad-furn-fill: #f1f5f9 !important;
+    --cad-furn-stroke: #1e293b !important;
+    --cad-kitchen-fill: #ccfbf1 !important;
+    --cad-altar-fill: #fed7aa !important;
+    --cad-door: #0f172a !important;
+    --cad-door-arc: #0284c7 !important;
+    --cad-glass: #0ea5e9 !important;
+    --cad-glass-stroke: #0369a1 !important;
+    --cad-sky-glass: rgba(14, 165, 233, 0.12) !important;
+    --cad-sky-stroke: #0284c7 !important;
+    --cad-wind: #0284c7 !important;
+    --cad-sun: #d97706 !important;
+  }
+
+  .viewer2d-print-frame {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: 274mm !important; /* A3 landscape (297mm) - 2*10mm margins - safety */
+    border: 1.5pt solid #0f172a !important;
+    background: #ffffff !important;
+    padding: 4mm !important;
+    gap: 3mm !important;
+  }
+
+  .viewer2d-stage {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .viewer2d-svg-wrapper {
+    transform: none !important;
+    transition: none !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  .cad-svg {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 242mm !important;
+  }
+
+  .viewer2d-print-titleblock {
+    display: grid !important;
+    grid-template-columns: 2fr 1.5fr 1fr 2fr;
+    border: 1pt solid #0f172a !important;
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    font-size: 8.5pt !important;
+    line-height: 1.3 !important;
+  }
+
+  .print-tb-cell {
+    padding: 2mm 3mm;
+    border-right: 0.75pt solid #64748b;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.8mm;
+  }
+
+  .print-tb-cell:last-child {
+    border-right: none;
+  }
+
+  .print-tb-kicker {
+    font-size: 6.5pt;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #475569;
+    text-transform: uppercase;
+  }
+}
