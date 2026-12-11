@@ -68,15 +68,15 @@ export function SpecPanel(): JSX.Element {
     <div className="spec-scroll-area">
       <div className="spec-container">
         {/* KPI Strip */}
-        <section className="kpi-grid" aria-label="Thông số tổng quan V2-B">
+        <section className="kpi-grid" aria-label={`Thông số tổng quan ${HOUSE_SPEC.version}`}>
           <article className="kpi-card">
             <div className="kpi-label">
               <Ruler size={14} />
-              <span>Diện tích lô đất ({HOUSE_SPEC.version})</span>
+              <span>Diện tích &amp; Quy đổi ({HOUSE_SPEC.version})</span>
             </div>
             <div className="kpi-value mono">4,5 × 16 m = 72 m²</div>
             <div className="kpi-sub">
-              Xây dựng chính 4,5 × 14,5 m (65,25 m²) · {HOUSE_SPEC.location.facingLabel} ({PHU_LY_LATITUDE}°N)
+              Quy đổi ~{(AREA_SUMMARY.find((r) => r.floor === 'ALL' && r.zone.includes('quy đổi'))?.areaM2 ?? 163.6).toFixed(1).replace('.', ',')} m² (tối ưu &lt; 1 tỷ) · {HOUSE_SPEC.location.facingLabel} ({PHU_LY_LATITUDE}°N)
             </div>
           </article>
 
@@ -87,36 +87,36 @@ export function SpecPanel(): JSX.Element {
             </div>
             <div className="kpi-value mono">{bayChainCompact} = 16,0 m</div>
             <div className="kpi-sub">
-              Thang &amp; giếng trời Khoang 2 · Ăn + Bếp 5,70 m · Vườn sau thông trời
+              Khách mở + Bếp–Ăn 5,00 m · Vườn sau 8,20 m² · 3 PN T2 + Lô gia tách biệt
             </div>
           </article>
 
           <article className="kpi-card">
             <div className="kpi-label">
               <Compass size={14} />
-              <span>Thang hở cổ xương thép</span>
+              <span>Thang U BTCT kín cổ lát SPC</span>
             </div>
             <div className="kpi-value mono">
               {STAIRS.t1ToT2.risers} + {STAIRS.t2ToT3.risers} bậc (Blondel{' '}
               {STAIRS.t1ToT2.blondelMm}/{STAIRS.t2ToT3.blondelMm} mm)
             </div>
             <div className="kpi-sub">
-              0 bậc chéo · Chiếu tới BTCT thực 0,90 m (Z=7,90..8,80) · Kính 10 mm
+              0 bậc chéo · Chiếu tới Nam Z={STAIRS.t1ToT2.topLandingZStart.toFixed(2).replace('.', ',')}..{STAIRS.t1ToT2.topLandingZEnd.toFixed(2).replace('.', ',')} m
             </div>
           </article>
 
           <article className="kpi-card">
             <div className="kpi-label">
               <Sun size={14} />
-              <span>Giếng trời &amp; Cột áp nước</span>
+              <span>Mái sáng &amp; Bồn nước</span>
             </div>
             <div className="kpi-value mono">
-              {SKYLIGHT.widthX.toFixed(1).replace('.', ',')} ×{' '}
-              {SKYLIGHT.depthZ.toFixed(1).replace('.', ',')} m (
+              {SKYLIGHT.widthX.toFixed(2).replace('.', ',')} ×{' '}
+              {SKYLIGHT.depthZ.toFixed(2).replace('.', ',')} m (
               {SKYLIGHT.areaM2.toFixed(2).replace('.', ',')} m²)
             </div>
             <div className="kpi-sub">
-              Đỉnh +{SKYLIGHT.roofElevationM.toFixed(2).replace('.', ',')} m van kín mùa đông · Bồn 1.000 L tại +{ELEVATIONS.tumRoof.y.toFixed(2).replace('.', ',')} m (áp 4,20 m)
+              Đỉnh +{SKYLIGHT.roofElevationM.toFixed(2).replace('.', ',')} m · Hành lang sáng T2 · Bồn 1.000 L tại +{ELEVATIONS.tumRoof.y.toFixed(2).replace('.', ',')} m
             </div>
           </article>
         </section>
@@ -190,18 +190,18 @@ export function SpecPanel(): JSX.Element {
           </div>
         </section>
 
-        {/* Table 2: Elevations, Stairs & Skylight */}
+        {/* Table 2: Elevations, Stairs & Core */}
         <section className="spec-card">
           <div className="spec-card-header">
             <div>
               <h2 className="spec-card-title">
                 <Layers size={17} />
-                <span>Thông số cao độ, cầu thang hở cổ &amp; giếng trời Khoang 2</span>
+                <span>Thông số cao độ, cầu thang &amp; trục WC xếp chồng Khoang 2</span>
               </h2>
               <div className="spec-card-subtitle">
                 Mặt cắt ngang Khoang 2 (Z = {cs.cutZ.toFixed(2).replace('.', ',')} m): {cs.westWall.toFixed(2)} +{' '}
-                {cs.stairWell.toFixed(2)} + {cs.centerLanding.toFixed(2)} + {cs.partition.toFixed(2)} +{' '}
-                {cs.eastWcZone.toFixed(2)} + {cs.eastWall.toFixed(2)} = {cs.totalM.toFixed(2)} m
+                {cs.stairWell.toFixed(2)} + {cs.partitionWest.toFixed(2)} + {cs.wcZone.toFixed(2)} +{' '}
+                {cs.partitionEast.toFixed(2)} + {cs.eastCorridor.toFixed(2)} + {cs.eastWall.toFixed(2)} = {cs.totalM.toFixed(2)} m
               </div>
             </div>
           </div>
@@ -234,16 +234,6 @@ export function SpecPanel(): JSX.Element {
                       <td>{el.notes}</td>
                     </tr>
                   ))}
-                  <tr>
-                    <td>
-                      <strong>Giàn Pin NLMT</strong>
-                    </td>
-                    <td className="mono">
-                      +{ELEVATIONS.solarPv.yMin.toFixed(2)}..+{ELEVATIONS.solarPv.yMax.toFixed(2)}
-                    </td>
-                    <td className="mono">Nghiêng {ELEVATIONS.solarPv.tiltDeg}° Nam</td>
-                    <td>{ELEVATIONS.solarPv.location}</td>
-                  </tr>
                 </tbody>
               </table>
             </div>
@@ -267,14 +257,13 @@ export function SpecPanel(): JSX.Element {
                         {st.risers} bậc · h={st.riserHeightM.toFixed(4)} m · b={st.treadDepthM.toFixed(2)} m
                       </td>
                       <td>
-                        Khoang {st.totalLengthM.toFixed(2)} m (chiếu nghỉ {st.landingLengthM.toFixed(2)} m lệch 1 bậc + chiếu tới{' '}
-                        {(st.topLandingZEnd - st.topLandingZStart).toFixed(2)} m), {st.winders} bậc chéo, Blondel {st.blondelMm} mm
+                        Khoang {st.totalLengthM.toFixed(2)} m (chiếu tới Nam {(st.topLandingZEnd - st.topLandingZStart).toFixed(2)} m + chiếu nghỉ Bắc {st.landingLengthM.toFixed(2)} m), {st.winders} bậc chéo, Blondel {st.blondelMm} mm
                       </td>
                     </tr>
                   ))}
                   <tr>
                     <td>
-                      <strong>Giếng trời thông tầng</strong>
+                      <strong>Mái kính lồng thang</strong>
                     </td>
                     <td className="mono">
                       {SKYLIGHT.widthX.toFixed(2)} × {SKYLIGHT.depthZ.toFixed(2)} m ={' '}
@@ -284,13 +273,11 @@ export function SpecPanel(): JSX.Element {
                   </tr>
                   <tr>
                     <td>
-                      <strong>Khu Đông lõi Khoang 2 (T2)</strong>
+                      <strong>WC chung tách Khô–Ướt (T2)</strong>
                     </td>
-                    <td className="mono">Rộng {cs.eastWcZone.toFixed(2)} m</td>
+                    <td className="mono">Rộng {cs.wcZone.toFixed(2)} m</td>
                     <td>
-                      WC/tắm kín {cs.eastZoneSubdivisionsZ.wcShower.lengthM.toFixed(2)} m (đấu lưng WC Master) →
-                      vách 0,11 m → Lavabo khô {cs.eastZoneSubdivisionsZ.lavaboAlcove.lengthM.toFixed(2)} m → Lối rẽ{' '}
-                      {cs.eastZoneSubdivisionsZ.corridorTurn.lengthM.toFixed(2)} m
+                      Xếp chồng thẳng trên WC trệt: Sảnh {cs.wcSubdivisionsZ.southLanding.lengthM.toFixed(2)} m → Khô (Lavabo) {cs.wcSubdivisionsZ.dryZone.lengthM.toFixed(2)} m → Ướt (Cầu + Sen) {cs.wcSubdivisionsZ.wetZone.lengthM.toFixed(2)} m
                     </td>
                   </tr>
                 </tbody>
@@ -305,10 +292,10 @@ export function SpecPanel(): JSX.Element {
             <div>
               <h2 className="spec-card-title">
                 <ShieldCheck size={17} />
-                <span>Nhật ký {CONFLICT_RESOLUTIONS.length} nâng cấp kiến trúc &amp; giải quyết xung đột ({HOUSE_SPEC.version})</span>
+                <span>Nhật ký {CONFLICT_RESOLUTIONS.length} giải pháp kiến trúc &amp; tối ưu chi phí ({HOUSE_SPEC.version})</span>
               </h2>
               <div className="spec-card-subtitle">
-                Chuẩn hóa công năng gia đình 5 người, công thái học bàn học, vi khí hậu Phủ Lý &amp; độ thoáng thông trời
+                Ngân sách &lt; 1 tỷ, 5 thành viên (2 VC + 3 con 16, 11, 4 tuổi), thoáng sáng tự nhiên &amp; đồng bộ 100% 2D ↔ 3D
               </div>
             </div>
           </div>
@@ -319,7 +306,7 @@ export function SpecPanel(): JSX.Element {
                 <tr>
                   <th>Mã</th>
                   <th>Chủ đề</th>
-                  <th>Vấn đề ở bản nháp / V1</th>
+                  <th>Vấn đề ở bản cũ</th>
                   <th>Giải pháp đã chốt ({HOUSE_SPEC.version} SSOT)</th>
                   <th>Phạm vi</th>
                 </tr>
@@ -349,10 +336,10 @@ export function SpecPanel(): JSX.Element {
             <div>
               <h2 className="spec-card-title">
                 <Palette size={17} />
-                <span>Bảng ngôn ngữ vật liệu tham khảo</span>
+                <span>Bảng vật liệu tối giản tối ưu chi phí</span>
               </h2>
               <div className="spec-card-subtitle">
-                Bảng màu trung tính sáng mở rộng không gian ngang 4,5 m kết hợp điểm nhấn xanh ngọc bếp &amp; hồng phấn mộc lan
+                Vật liệu phổ thông bền đẹp, thi công nhanh, giảm tối đa chi phí hoàn thiện mặt tiền &amp; nội thất
               </div>
             </div>
           </div>

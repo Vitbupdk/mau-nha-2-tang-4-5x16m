@@ -82,9 +82,9 @@ export function App(): JSX.Element {
             <Home size={18} />
           </div>
           <div className="brand-meta">
-            <div className="project-badge">NHÀ PHỐ XANH 4,5 × 16 M · PHỦ LÝ</div>
+            <div className="project-badge">NHÀ PHỐ XANH TỐI GIẢN 4,5 × 16 M · V3.1</div>
             <div className="project-subtitle">
-              2 Tầng + 1 Tum · 3 Phòng ngủ · Giếng trời đối lưu · Dự phòng kết cấu 3T+1Tum
+              Ngân sách &lt; 1 tỷ · 3 PN T2 + Hành lang Lô gia · WC 2 sen xếp chồng · Thang BTCT · Tum lùi Đông
             </div>
           </div>
         </div>

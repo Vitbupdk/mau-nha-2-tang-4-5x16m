@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { PHU_LY_LATITUDE } from '../../data/houseSpec';
+import { PHU_LY_LATITUDE, SHARED_GEOMETRY } from '../../data/houseSpec';
 import { buildHouseScene, type HouseSceneParts } from './buildHouseScene';
 
 export type View3DPreset =
@@ -74,21 +74,23 @@ const CAMERA_PRESETS: Record<View3DPreset, CameraPresetConfig> = {
     target: [2.25, 7.3, 8.0],
   },
   'section-long': {
-    label: 'Mặt cắt dọc A–A′ (nhìn từ Tây, X ≥ 0,21 m)',
+    label: `Mặt cắt dọc A–A′ (nhìn từ Tây, X ≥ ${SHARED_GEOMETRY.sectionCuts.clipLongX.toFixed(2).replace('.', ',')} m)`,
     position: [-15.5, 5.2, 8.0],
     target: [2.25, 4.6, 8.0],
   },
   'section-cross': {
-    label: 'Mặt cắt ngang B–B′ (Z = 6,92 m)',
+    label: `Mặt cắt ngang B–B′ (Z = ${SHARED_GEOMETRY.sectionCuts.bbZ.toFixed(2).replace('.', ',')} m)`,
     position: [2.25, 5.2, -7.2],
     target: [2.25, 4.8, 7.5],
   },
 };
 
-// Clip at X >= 0.205 from the West side (removes West X=0.00..0.20 wall without slicing x=0.21..0.25 art/furniture) so South (Z=0) is on the LEFT and North (Z=16) is on the RIGHT (100% matching 2D KT-04)
-const SECTION_LONG_PLANES = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -0.205)];
-// Clip at Z >= 6.92 so the 0.01 m back face of w-t2-core-wc-lavabo (Z=6.80..6.91) is removed cleanly
-const SECTION_CROSS_PLANES = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -6.92)];
+const SECTION_LONG_PLANES = [
+  new THREE.Plane(new THREE.Vector3(1, 0, 0), -SHARED_GEOMETRY.sectionCuts.clipLongX),
+];
+const SECTION_CROSS_PLANES = [
+  new THREE.Plane(new THREE.Vector3(0, 0, 1), -SHARED_GEOMETRY.sectionCuts.clipCrossZ),
+];
 
 function formatSunTime(hour: number): string {
   const clamped = Math.max(6, Math.min(18, hour));

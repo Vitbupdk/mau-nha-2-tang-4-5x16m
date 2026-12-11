@@ -2,9 +2,11 @@ import React from 'react';
 import {
   BAYS,
   DOOR_OPENINGS,
+  ELEVATIONS,
   FURNITURE_ITEMS,
   HOUSE_SPEC,
   ROOMS_BY_FLOOR,
+  SHARED_GEOMETRY,
   SKYLIGHT,
   SLAB_CUTOUTS,
   STAIRS,
@@ -66,64 +68,20 @@ const FLOOR_BY_MODE: Record<PlanFloorMode, FloorId> = {
 
 const PLAN_TITLES: Record<PlanFloorMode, { title: string; subtitle: string; code: string }> = {
   'plan-t1': {
-    title: 'MẶT BẰNG TẦNG 1 (CỐT ±0,00)',
-    subtitle: 'Hiên xe – Khách độc lập – Thang hở cổ 19 bậc & Vườn giếng trời – Ăn & Bếp 5,70 m – Vườn sau thông trời',
+    title: `MẶT BẰNG TẦNG 1 (CỐT ±0,00)`,
+    subtitle: 'Sân trước xanh & Xe máy – Khách mở – Thang U 19 bậc & WC xếp chồng – Bếp & Ăn 5,00 m – Vườn sau full ngang',
     code: 'KT-01',
   },
   'plan-t2': {
-    title: 'MẶT BẰNG TẦNG 2 (CỐT +3,50)',
-    subtitle: 'Ban công vòm – Ngủ chính & WC riêng – Chiếu tới thực 0,90 m & WC chung – PN2 & Hành lang bông gió – PN3 & Ô thông trời',
+    title: `MẶT BẰNG TẦNG 2 (CỐT +${formatM(ELEVATIONS.t2.y)})`,
+    subtitle: 'Ban công tối giản – PN1 Bố mẹ – Sảnh & WC tách Khô (Giặt)/Ướt – PN2 (11t) & Hành lang sáng – PN3 (16t & 4t) – Lô gia phơi',
     code: 'KT-02',
   },
   'plan-t3': {
-    title: 'MẶT BẰNG TẦNG 3 / TUM (CỐT +6,80)',
-    subtitle: 'Sân thượng xanh – Chiếu tới thực & Giếng trời 4,84 m² – Phòng thờ – Giặt phơi & Bồn 1.000L (+9,80) – Giếng thoáng',
+    title: `MẶT BẰNG TẦNG TUM TỐI GIẢN (CỐT +${formatM(ELEVATIONS.t3.y)})`,
+    subtitle: 'Sân thượng trồng rau (chừa thép chờ) – Lồng thang & Mái kính – Phòng thờ gọn (chừa sáng Đông) – Không đổ sàn Khoang 4–5',
     code: 'KT-03',
   },
-};
-
-interface LabelPlacement {
-  roomId: string;
-  x: number;
-  z: number;
-  title: string;
-  rotate?: number;
-  compact?: boolean;
-}
-
-const ROOM_LABELS: Record<FloorId, readonly LabelPlacement[]> = {
-  T1: [
-    { roomId: 't1-porch', x: 2.85, z: 0.72, title: 'Hiên xanh & Xe máy', compact: true },
-    { roomId: 't1-living', x: 2.95, z: 3.25, title: 'Phòng khách độc lập' },
-    { roomId: 't1-stair-core', x: 1.12, z: 8.38, title: 'Thang hở 19 bậc', compact: true },
-    { roomId: 't1-atrium-passage', x: 3.55, z: 6.9, title: 'Vườn trời & Lối đi' },
-    { roomId: 't1-dining', x: 3.35, z: 10.2, title: 'Phòng ăn mở', rotate: -90, compact: true },
-    { roomId: 't1-kitchen', x: 1.12, z: 13.0, title: 'Bếp mở chữ L' },
-    { roomId: 't1-rear-courtyard', x: 1.35, z: 14.92, title: 'Vườn sau thông trời', compact: true },
-    { roomId: 't1-wc', x: 3.32, z: 15.22, title: 'WC trệt', compact: true },
-  ],
-  T2: [
-    { roomId: 't2-balcony', x: 2.3, z: 0.68, title: 'Ban công vòm xanh', compact: true },
-    { roomId: 't2-master-bedroom', x: 3.25, z: 2.15, title: 'Phòng ngủ chính' },
-    { roomId: 't2-master-wc', x: 3.36, z: 3.45, title: 'WC riêng', compact: true },
-    { roomId: 't2-stair-well', x: 1.12, z: 6.95, title: 'Thang hở 19 bậc', compact: true },
-    { roomId: 't2-landing', x: 2.55, z: 6.65, title: 'Sảnh T2', rotate: -90, compact: true },
-    { roomId: 't2-wc-common', x: 3.72, z: 6.1, title: 'WC chung', compact: true },
-    { roomId: 't2-lavabo-alcove', x: 3.42, z: 7.28, title: 'Lavabo', compact: true },
-    { roomId: 't2-bedroom-2', x: 1.32, z: 10.1, title: 'Phòng ngủ 2', compact: true },
-    { roomId: 't2-east-corridor', x: 3.8, z: 10.2, title: 'Hành lang Đông', rotate: -90, compact: true },
-    { roomId: 't2-bedroom-3', x: 2.45, z: 13.15, title: 'Phòng ngủ 3' },
-    { roomId: 't2-rear-loggia', x: 3.3, z: 14.95, title: 'Lô gia xanh', compact: true },
-  ],
-  T3: [
-    { roomId: 't3-front-terrace', x: 2.05, z: 3.7, title: 'Sân thượng xanh trước' },
-    { roomId: 't3-stair-enclosure', x: 1.12, z: 6.95, title: 'Lồng thang Tum', compact: true },
-    { roomId: 't3-hall', x: 3.45, z: 6.9, title: 'Sảnh Tum' },
-    { roomId: 't3-worship', x: 1.7, z: 9.85, title: 'Phòng thờ' },
-    { roomId: 't3-east-corridor', x: 3.8, z: 10.2, title: 'Hành lang Đông', rotate: -90, compact: true },
-    { roomId: 't3-laundry', x: 1.55, z: 13.65, title: 'Sân giặt phơi' },
-    { roomId: 't3-rear-shaft', x: 2.25, z: 15.25, title: 'Giếng thoáng đứng hở', compact: true },
-  ],
 };
 
 function getWallClearStrokeWidth(wall: WallSegmentSpec | undefined, axis: 'x' | 'z'): number {
@@ -146,7 +104,6 @@ function renderDoorFromSpec(
     const closedDeg = door.closedDirDeg ?? 0;
     const openDeg = door.openDirDeg ?? 90;
 
-    // Convert (X, Z) angle to SVG (X, -Z) angle: svgAngle = -angleDeg
     const closedRad = (-closedDeg * Math.PI) / 180;
     const openRad = (-openDeg * Math.PI) / 180;
 
@@ -160,9 +117,8 @@ function renderDoorFromSpec(
     while (delta < -Math.PI) delta += 2 * Math.PI;
     const sweepFlag = delta > 0 ? 1 : 0;
 
-    // Also clear along wall centerline in case hinge sits on inner/outer face of 0.11m wall
-    const x1 = door.axis === 'x' ? px(door.x) : px(door.x);
-    const y1 = door.axis === 'x' ? pz(door.z) : pz(door.z);
+    const x1 = px(door.x);
+    const y1 = pz(door.z);
     const x2 = door.axis === 'x' ? px(door.x + door.widthM) : px(door.x);
     const y2 = door.axis === 'x' ? pz(door.z) : pz(door.z + door.widthM);
 
@@ -197,7 +153,6 @@ function renderDoorFromSpec(
     );
   }
 
-  // Sliding door
   const p1x = px(door.x);
   const p1y = pz(door.z);
   const p2x = door.axis === 'x' ? px(door.x + door.widthM) : px(door.x);
@@ -211,25 +166,25 @@ function renderDoorFromSpec(
     <g key={door.id} className="cad-sliding-door">
       <line x1={p1x} y1={p1y} x2={p2x} y2={p2y} stroke="var(--cad-paper)" strokeWidth={gapStrokeWidth} />
       <line
-        x1={p1x}
-        y1={p1y - (isHoriz ? 5 : 0)}
-        x2={p2x}
-        y2={p2y - (isHoriz ? 5 : 0)}
+        x1={p1x - (isHoriz ? 0 : 4)}
+        y1={p1y - (isHoriz ? 4 : 0)}
+        x2={p2x - (isHoriz ? 0 : 4)}
+        y2={p2y - (isHoriz ? 4 : 0)}
         stroke="var(--cad-glass-stroke)"
-        strokeWidth={1.4}
+        strokeWidth={1.3}
       />
       <line
-        x1={p1x}
-        y1={p1y + (isHoriz ? 5 : 0)}
-        x2={p2x}
-        y2={p2y + (isHoriz ? 5 : 0)}
+        x1={p1x + (isHoriz ? 0 : 4)}
+        y1={p1y + (isHoriz ? 4 : 0)}
+        x2={p2x + (isHoriz ? 0 : 4)}
+        y2={p2y + (isHoriz ? 4 : 0)}
         stroke="var(--cad-glass-stroke)"
-        strokeWidth={1.4}
+        strokeWidth={1.3}
       />
       {Array.from({ length: panels }).map((_, idx) => {
-        const offset = idx % 2 === 0 ? -2.2 : 2.2;
-        const sx = p1x + dx * idx;
-        const ex = p1x + dx * (idx + 1) + (idx < panels - 1 ? 6 : 0);
+        const offset = idx % 2 === 0 ? -2 : 2;
+        const sx = p1x + dx * idx + (isHoriz ? 0 : offset);
+        const ex = p1x + dx * (idx + 1) + (isHoriz ? 0 : offset);
         const sy = p1y + dy * idx + (isHoriz ? offset : 0);
         const ey = p1y + dy * (idx + 1) + (isHoriz ? offset : 0);
         return (
@@ -268,17 +223,8 @@ function renderWindowFromSpec(
           y1={p1y}
           x2={p2x}
           y2={p2y}
-          stroke="var(--cad-paper)"
-          strokeWidth={wallThickPx - 2}
-          strokeDasharray="6 6"
-        />
-        <line
-          x1={p1x}
-          y1={p1y}
-          x2={p2x}
-          y2={p2y}
           stroke="var(--cad-wind)"
-          strokeWidth={1.6}
+          strokeWidth={1.8}
           strokeDasharray="4 4"
         />
       </g>
@@ -326,9 +272,6 @@ function renderWindowFromSpec(
 
 function renderSlabCutout(cutout: SlabCutoutSpec): React.ReactElement {
   const r = rectFromSpec(cutout.x, cutout.z, cutout.w, cutout.d);
-  const cx = r.x + r.width / 2;
-  const cy = r.y + r.height / 2;
-
   return (
     <g key={cutout.id} className="cad-cutout">
       <rect
@@ -337,7 +280,7 @@ function renderSlabCutout(cutout: SlabCutoutSpec): React.ReactElement {
         width={r.width}
         height={r.height}
         fill={cutout.openToSky ? 'var(--cad-sky-glass)' : 'none'}
-        opacity={cutout.openToSky ? 0.35 : 1}
+        opacity={cutout.openToSky ? 0.32 : 1}
         stroke={cutout.openToSky ? 'var(--cad-sky-stroke)' : 'var(--cad-ink-muted)'}
         strokeWidth={1.4}
         strokeDasharray="6 4"
@@ -362,17 +305,6 @@ function renderSlabCutout(cutout: SlabCutoutSpec): React.ReactElement {
         strokeDasharray="5 4"
         opacity={0.75}
       />
-      {cutout.floor === 'T2' && cutout.openToSky && (
-        <g>
-          <rect x={cx - 56} y={cy - 14} width={112} height={28} rx={4} fill="var(--cad-paper)" opacity={0.9} />
-          <text x={cx} y={cy - 1} textAnchor="middle" fontSize={9.5} fontWeight={800} fill="var(--cad-sky-stroke)">
-            Ô THÔNG TRỜI
-          </text>
-          <text x={cx} y={cy + 10} textAnchor="middle" fontSize={9} fill="var(--cad-ink-muted)">
-            {formatM(cutout.w)} × {formatM(cutout.d)} m
-          </text>
-        </g>
-      )}
     </g>
   );
 }
@@ -398,61 +330,97 @@ function renderFurnitureSymbol(item: FurnitureItemSpec): React.ReactElement {
           />
           <rect x={r.x + 4} y={cy - 6} width={34} height={12} rx={5} fill="var(--cad-furn-stroke)" opacity={0.7} />
           <rect x={r.x + r.width - 38} y={cy - 6} width={34} height={12} rx={5} fill="var(--cad-furn-stroke)" opacity={0.7} />
-          <line x1={r.x + r.width - 42} y1={r.y + 6} x2={r.x + r.width - 42} y2={r.y + r.height - 6} stroke="var(--cad-furn-stroke)" strokeWidth={2.2} />
+          <line
+            x1={item.facing === 'west' ? r.x + 42 : r.x + r.width - 42}
+            y1={r.y + 6}
+            x2={item.facing === 'west' ? r.x + 42 : r.x + r.width - 42}
+            y2={r.y + r.height - 6}
+            stroke="var(--cad-furn-stroke)"
+            strokeWidth={2.2}
+          />
         </g>
       );
     }
     case 'sofa': {
+      const backLine =
+        item.facing === 'east' ? (
+          <line x1={r.x + 18} y1={r.y + 4} x2={r.x + 18} y2={r.y + r.height - 4} stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
+        ) : item.facing === 'west' ? (
+          <line x1={r.x + r.width - 18} y1={r.y + 4} x2={r.x + r.width - 18} y2={r.y + r.height - 4} stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
+        ) : item.facing === 'north' ? (
+          <line x1={r.x + 4} y1={r.y + r.height - 18} x2={r.x + r.width - 4} y2={r.y + r.height - 18} stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
+        ) : (
+          <line x1={r.x + 4} y1={r.y + 18} x2={r.x + r.width - 4} y2={r.y + 18} stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
+        );
       return (
         <g key={item.id}>
-          <rect
-            x={r.x}
-            y={r.y}
-            width={r.width}
-            height={r.height}
-            rx={4}
-            fill="var(--cad-furn-fill)"
-            stroke="var(--cad-furn-stroke)"
-            strokeWidth={1.5}
-          />
-          {r.height > r.width ? (
-            <line x1={r.x + 18} y1={r.y + 4} x2={r.x + 18} y2={r.y + r.height - 4} stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
-          ) : (
-            <line x1={r.x + 4} y1={r.y + r.height - 18} x2={r.x + r.width - 4} y2={r.y + r.height - 18} stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
-          )}
+          <rect x={r.x} y={r.y} width={r.width} height={r.height} rx={4} fill="var(--cad-furn-fill)" stroke="var(--cad-furn-stroke)" strokeWidth={1.5} />
+          {backLine}
         </g>
       );
     }
     case 'bed': {
-      const isHorizontalHeadWest = r.width > r.height && item.x <= 0.3;
+      const isEast = item.facing === 'east';
+      const isWest = item.facing === 'west';
+      const isNorth = item.facing === 'north';
       return (
         <g key={item.id}>
-          <rect
-            x={r.x}
-            y={r.y}
-            width={r.width}
-            height={r.height}
-            rx={3}
-            fill="var(--cad-furn-fill)"
-            stroke="var(--cad-furn-stroke)"
-            strokeWidth={1.5}
-          />
-          {isHorizontalHeadWest ? (
+          <rect x={r.x} y={r.y} width={r.width} height={r.height} rx={3} fill="var(--cad-furn-fill)" stroke="var(--cad-furn-stroke)" strokeWidth={1.5} />
+          {isEast || isWest ? (
             <>
-              <rect x={r.x + 10} y={r.y + 12} width={30} height={r.height / 2 - 18} rx={5} fill="var(--cad-paper)" stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
-              <rect x={r.x + 10} y={r.y + r.height / 2 + 6} width={30} height={r.height / 2 - 18} rx={5} fill="var(--cad-paper)" stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
-              <line x1={r.x + 62} y1={r.y} x2={r.x + 62} y2={r.y + r.height} stroke="var(--cad-furn-stroke)" strokeWidth={1} strokeDasharray="4 3" />
-            </>
-          ) : r.width >= 135 ? (
-            <>
-              <rect x={r.x + 12} y={r.y + 10} width={r.width / 2 - 18} height={30} rx={5} fill="var(--cad-paper)" stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
-              <rect x={r.x + r.width / 2 + 6} y={r.y + 10} width={r.width / 2 - 18} height={30} rx={5} fill="var(--cad-paper)" stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
-              <line x1={r.x} y1={r.y + 62} x2={r.x + r.width} y2={r.y + 62} stroke="var(--cad-furn-stroke)" strokeWidth={1} strokeDasharray="4 3" />
+              <rect
+                x={isEast ? r.x + 10 : r.x + r.width - 40}
+                y={r.y + 12}
+                width={30}
+                height={Math.max(24, r.height / 2 - 18)}
+                rx={5}
+                fill="var(--cad-paper)"
+                stroke="var(--cad-furn-stroke)"
+                strokeWidth={1.1}
+              />
+              {r.height >= 140 && (
+                <rect
+                  x={isEast ? r.x + 10 : r.x + r.width - 40}
+                  y={r.y + r.height / 2 + 6}
+                  width={30}
+                  height={r.height / 2 - 18}
+                  rx={5}
+                  fill="var(--cad-paper)"
+                  stroke="var(--cad-furn-stroke)"
+                  strokeWidth={1.1}
+                />
+              )}
+              <line
+                x1={isEast ? r.x + 62 : r.x + r.width - 62}
+                y1={r.y}
+                x2={isEast ? r.x + 62 : r.x + r.width - 62}
+                y2={r.y + r.height}
+                stroke="var(--cad-furn-stroke)"
+                strokeWidth={1}
+                strokeDasharray="4 3"
+              />
             </>
           ) : (
             <>
-              <rect x={r.x + 12} y={r.y + 10} width={r.width - 24} height={28} rx={4} fill="var(--cad-paper)" stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
-              <line x1={r.x} y1={r.y + 56} x2={r.x + r.width} y2={r.y + 56} stroke="var(--cad-furn-stroke)" strokeWidth={1} strokeDasharray="4 3" />
+              <rect
+                x={r.x + 12}
+                y={isNorth ? r.y + r.height - 38 : r.y + 10}
+                width={r.width - 24}
+                height={28}
+                rx={4}
+                fill="var(--cad-paper)"
+                stroke="var(--cad-furn-stroke)"
+                strokeWidth={1.1}
+              />
+              <line
+                x1={r.x}
+                y1={isNorth ? r.y + r.height - 56 : r.y + 56}
+                x2={r.x + r.width}
+                y2={isNorth ? r.y + r.height - 56 : r.y + 56}
+                stroke="var(--cad-furn-stroke)"
+                strokeWidth={1}
+                strokeDasharray="4 3"
+              />
             </>
           )}
         </g>
@@ -463,15 +431,7 @@ function renderFurnitureSymbol(item: FurnitureItemSpec): React.ReactElement {
     case 'storage': {
       return (
         <g key={item.id}>
-          <rect
-            x={r.x}
-            y={r.y}
-            width={r.width}
-            height={r.height}
-            fill="var(--cad-furn-fill)"
-            stroke="var(--cad-furn-stroke)"
-            strokeWidth={1.4}
-          />
+          <rect x={r.x} y={r.y} width={r.width} height={r.height} fill="var(--cad-furn-fill)" stroke="var(--cad-furn-stroke)" strokeWidth={1.4} />
           <line x1={r.x} y1={r.y} x2={r.x + r.width} y2={r.y + r.height} stroke="var(--cad-furn-stroke)" strokeWidth={0.8} opacity={0.45} />
           <line x1={r.x + r.width} y1={r.y} x2={r.x} y2={r.y + r.height} stroke="var(--cad-furn-stroke)" strokeWidth={0.8} opacity={0.45} />
         </g>
@@ -480,51 +440,46 @@ function renderFurnitureSymbol(item: FurnitureItemSpec): React.ReactElement {
     case 'kitchen-counter': {
       return (
         <g key={item.id}>
-          <rect
-            x={r.x}
-            y={r.y}
-            width={r.width}
-            height={r.height}
-            fill="var(--cad-kitchen-fill)"
-            stroke="var(--cad-furn-stroke)"
-            strokeWidth={1.5}
-          />
+          <rect x={r.x} y={r.y} width={r.width} height={r.height} fill="var(--cad-kitchen-fill)" stroke="var(--cad-furn-stroke)" strokeWidth={1.5} />
           {r.height > r.width ? (
             <>
-              <rect x={r.x + 10} y={r.y + 40} width={r.width - 20} height={48} rx={4} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.2} />
-              <circle cx={cx} cy={r.y + 64} r={4} fill="var(--cad-furn-stroke)" />
-              <rect x={r.x + 10} y={r.y + 125} width={r.width - 20} height={54} rx={4} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.2} />
-              <circle cx={cx} cy={r.y + 140} r={8} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
-              <circle cx={cx} cy={r.y + 164} r={8} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
+              <rect x={r.x + 10} y={r.y + 55} width={r.width - 20} height={54} rx={4} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.2} />
+              <circle cx={cx} cy={r.y + 70} r={8} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
+              <circle cx={cx} cy={r.y + 94} r={8} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
             </>
-          ) : null}
+          ) : (
+            <>
+              <rect x={r.x + r.width * 0.74 - 27} y={r.y + 10} width={54} height={r.height - 20} rx={4} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.2} />
+              <circle cx={r.x + r.width * 0.74} cy={cy} r={4} fill="var(--cad-furn-stroke)" />
+            </>
+          )}
         </g>
       );
     }
     case 'desk': {
-      const chairOnRight = item.x <= 0.3;
-      const chairCx = chairOnRight ? r.x + r.width + 22 : r.x - 22;
-      const dualChair = r.height >= 170;
+      const chairs: Array<{ x: number; y: number }> = [];
+      if (item.facing === 'east' || item.facing === 'west') {
+        const chairX = item.facing === 'east' ? r.x + r.width + 22 : r.x - 22;
+        if (r.height >= 160) {
+          chairs.push({ x: chairX, y: r.y + r.height * 0.28 }, { x: chairX, y: r.y + r.height * 0.72 });
+        } else {
+          chairs.push({ x: chairX, y: cy });
+        }
+      } else {
+        // facing 'north' (+Z => smaller SVG Y), 'south' (-Z => larger SVG Y)
+        const chairY = item.facing === 'north' ? r.y - 22 : r.y + r.height + 22;
+        if (r.width >= 160) {
+          chairs.push({ x: r.x + r.width * 0.28, y: chairY }, { x: r.x + r.width * 0.72, y: chairY });
+        } else {
+          chairs.push({ x: cx, y: chairY });
+        }
+      }
       return (
         <g key={item.id}>
-          <rect
-            x={r.x}
-            y={r.y}
-            width={r.width}
-            height={r.height}
-            rx={2}
-            fill="var(--cad-furn-fill)"
-            stroke="var(--cad-furn-stroke)"
-            strokeWidth={1.4}
-          />
-          {dualChair ? (
-            <>
-              <circle cx={chairCx} cy={r.y + r.height * 0.28} r={14} fill="var(--cad-furn-fill)" stroke="var(--cad-furn-stroke)" strokeWidth={1.2} />
-              <circle cx={chairCx} cy={r.y + r.height * 0.72} r={14} fill="var(--cad-furn-fill)" stroke="var(--cad-furn-stroke)" strokeWidth={1.2} />
-            </>
-          ) : (
-            <circle cx={chairCx} cy={cy} r={14} fill="var(--cad-furn-fill)" stroke="var(--cad-furn-stroke)" strokeWidth={1.2} />
-          )}
+          <rect x={r.x} y={r.y} width={r.width} height={r.height} rx={2} fill="var(--cad-furn-fill)" stroke="var(--cad-furn-stroke)" strokeWidth={1.4} />
+          {chairs.map((c, idx) => (
+            <circle key={`${item.id}-ch-${idx}`} cx={c.x} cy={c.y} r={14} fill="var(--cad-furn-fill)" stroke="var(--cad-furn-stroke)" strokeWidth={1.2} />
+          ))}
         </g>
       );
     }
@@ -533,16 +488,7 @@ function renderFurnitureSymbol(item: FurnitureItemSpec): React.ReactElement {
     case 'bench': {
       return (
         <g key={item.id}>
-          <rect
-            x={r.x}
-            y={r.y}
-            width={r.width}
-            height={r.height}
-            rx={item.kind === 'table' ? 4 : 2}
-            fill="var(--cad-furn-fill)"
-            stroke="var(--cad-furn-stroke)"
-            strokeWidth={1.4}
-          />
+          <rect x={r.x} y={r.y} width={r.width} height={r.height} rx={item.kind === 'table' ? 4 : 2} fill="var(--cad-furn-fill)" stroke="var(--cad-furn-stroke)" strokeWidth={1.4} />
           {item.id === 't1-dining-table' && (
             <circle cx={cx} cy={cy} r={10} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1} opacity={0.6} />
           )}
@@ -584,12 +530,30 @@ function renderFurnitureSymbol(item: FurnitureItemSpec): React.ReactElement {
       );
     }
     case 'sanitary': {
-      const isToilet = item.label.toLowerCase().includes('bồn cầu');
+      const isToilet = item.id.includes('toilet');
       if (isToilet) {
+        const tankOnWest = item.facing === 'east';
         return (
           <g key={item.id}>
-            <rect x={r.x + r.width - 18} y={r.y + 4} width={16} height={r.height - 8} rx={3} fill="var(--cad-paper)" stroke="var(--cad-furn-stroke)" strokeWidth={1.3} />
-            <ellipse cx={r.x + (r.width - 16) / 2} cy={cy} rx={(r.width - 16) / 2} ry={r.height * 0.34} fill="var(--cad-paper)" stroke="var(--cad-furn-stroke)" strokeWidth={1.3} />
+            <rect
+              x={tankOnWest ? r.x + 2 : r.x + r.width - 18}
+              y={r.y + 4}
+              width={16}
+              height={r.height - 8}
+              rx={3}
+              fill="var(--cad-paper)"
+              stroke="var(--cad-furn-stroke)"
+              strokeWidth={1.3}
+            />
+            <ellipse
+              cx={tankOnWest ? r.x + 18 + (r.width - 20) / 2 : r.x + (r.width - 18) / 2}
+              cy={cy}
+              rx={(r.width - 18) / 2}
+              ry={r.height * 0.34}
+              fill="var(--cad-paper)"
+              stroke="var(--cad-furn-stroke)"
+              strokeWidth={1.3}
+            />
           </g>
         );
       }
@@ -597,24 +561,15 @@ function renderFurnitureSymbol(item: FurnitureItemSpec): React.ReactElement {
         <g key={item.id}>
           <rect x={r.x} y={r.y} width={r.width} height={r.height} rx={4} fill="var(--cad-paper)" stroke="var(--cad-furn-stroke)" strokeWidth={1.3} />
           <ellipse cx={cx} cy={cy} rx={r.width * 0.32} ry={r.height * 0.32} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.1} />
-          <circle cx={r.x + r.width - 10} cy={cy} r={2.5} fill="var(--cad-furn-stroke)" />
+          <circle cx={item.facing === 'east' ? r.x + 10 : r.x + r.width - 10} cy={cy} r={2.5} fill="var(--cad-furn-stroke)" />
         </g>
       );
     }
     case 'planter': {
       return (
         <g key={item.id}>
-          <rect
-            x={r.x}
-            y={r.y}
-            width={r.width}
-            height={r.height}
-            rx={3}
-            fill="var(--cad-plant-fill)"
-            stroke="var(--cad-plant-stroke)"
-            strokeWidth={1.4}
-          />
-          {Array.from({ length: Math.max(2, Math.floor(Math.max(r.width, r.height) / 42)) }).map((_, idx, arr) => {
+          <rect x={r.x} y={r.y} width={r.width} height={r.height} rx={3} fill="var(--cad-plant-fill)" stroke="var(--cad-plant-stroke)" strokeWidth={1.4} />
+          {Array.from({ length: Math.max(2, Math.floor(Math.max(r.width, r.height) / 45)) }).map((_, idx, arr) => {
             const t = (idx + 0.5) / arr.length;
             const fx = r.width >= r.height ? r.x + r.width * t : cx;
             const fy = r.width >= r.height ? cy : r.y + r.height * t;
@@ -645,7 +600,7 @@ function renderFurnitureSymbol(item: FurnitureItemSpec): React.ReactElement {
     }
     case 'tank': {
       const rad = Math.min(r.width, r.height) * 0.44;
-      const isElevated = item.y >= 9.8;
+      const isElevated = item.y >= ELEVATIONS.tumRoof.y;
       return (
         <g key={item.id}>
           <rect x={r.x} y={r.y} width={r.width} height={r.height} rx={4} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.2} strokeDasharray="4 3" />
@@ -663,7 +618,7 @@ function renderFurnitureSymbol(item: FurnitureItemSpec): React.ReactElement {
           </text>
           {isElevated && (
             <text x={cx} y={cy + 11} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="var(--cad-accent)">
-              +9,80m
+              +{formatM(ELEVATIONS.tumRoof.y)}m
             </text>
           )}
         </g>
@@ -675,17 +630,8 @@ function renderFurnitureSymbol(item: FurnitureItemSpec): React.ReactElement {
       return (
         <g key={item.id}>
           <rect x={r.x} y={r.y} width={r.width} height={r.height} rx={3} fill="var(--cad-furn-fill)" stroke="var(--cad-furn-stroke)" strokeWidth={1.5} />
-          {item.kind === 'bbq' && (
-            <>
-              <circle cx={cx} cy={r.y + 38} r={14} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.2} />
-              <rect x={r.x + 12} y={r.y + 85} width={r.width - 24} height={44} rx={3} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.2} />
-            </>
-          )}
           {item.kind === 'appliance' && (
-            <>
-              <circle cx={cx} cy={r.y + r.height * 0.28} r={16} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.2} />
-              <circle cx={cx} cy={r.y + r.height * 0.72} r={16} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.2} />
-            </>
+            <circle cx={cx} cy={cy} r={Math.min(r.width, r.height) * 0.3} fill="none" stroke="var(--cad-furn-stroke)" strokeWidth={1.3} />
           )}
         </g>
       );
@@ -716,12 +662,12 @@ function renderStairPlan(floor: FloorId): React.ReactElement {
   const xEast = xWest + wFlight + gap;
   const wEast = px(stair.eastFlightWidthM);
 
-  const midStart = stair.midLandingZStart; // 5.00
-  const midEnd = stair.midLandingZEnd; // 5.90
+  const topStart = stair.topLandingZStart; // 5.00 (South)
+  const topEnd = stair.topLandingZEnd; // 5.90
   const flightStart = stair.flightZStart; // 5.90
   const flightEnd = stair.flightZEnd; // 7.90
-  const topStart = stair.topLandingZStart; // 7.90
-  const topEnd = stair.topLandingZEnd; // 8.80
+  const midStart = stair.midLandingZStart; // 7.90 (North)
+  const midEnd = stair.midLandingZEnd; // 8.80
   const treadCount = stair.treadsPerFlight; // 8
   const treadDepth = stair.treadDepthM; // 0.25
   const treadsLen = flightEnd - flightStart; // 2.00
@@ -732,63 +678,38 @@ function renderStairPlan(floor: FloorId): React.ReactElement {
 
   return (
     <g className="cad-stair">
-      {/* Real concrete Top Landing (Sảnh chiếu tới Z=7.90..8.80) on T2 & T3 */}
+      {/* Solid Concrete South Top Landing (Sảnh chiếu tới Nam Z=5.00..5.90) on T2 & T3 */}
       {floor !== 'T1' && (
         <g className="cad-top-landing">
           <rect
             x={xWest}
-            y={pz(topEnd - 0.11)}
-            width={px(floor === 'T2' ? 2.84 : 4.1)}
-            height={px(topEnd - 0.11 - topStart)}
+            y={pz(topEnd)}
+            width={px(stair.totalWidthM)}
+            height={px(topEnd - topStart)}
             fill="var(--cad-stair-fill)"
             stroke="var(--cad-ink-muted)"
             strokeWidth={1.1}
             strokeDasharray="4 3"
           />
           <text
-            x={xWest + px(0.92)}
-            y={pz(8.3)}
+            x={xWest + px(stair.totalWidthM / 2)}
+            y={pz((topStart + topEnd) / 2) + 3}
             textAnchor="middle"
             fontSize={9.5}
             fontWeight={700}
             fill="var(--cad-accent)"
           >
-            Sảnh chiếu tới
+            Chiếu tới Nam
           </text>
         </g>
       )}
 
-      {/* South Mid-Landing (Z=5.00..5.90): West half (9h) + 1 straight center step + East half (10h) */}
-      <rect
-        x={xWest}
-        y={pz(midEnd)}
-        width={wFlight}
-        height={px(midLen)}
-        fill="var(--cad-stair-fill)"
-        stroke="var(--cad-ink)"
-        strokeWidth={1.3}
-      />
-      <rect
-        x={xEast}
-        y={pz(midEnd)}
-        width={wEast}
-        height={px(midLen)}
-        fill="var(--cad-stair-fill)"
-        stroke="var(--cad-ink)"
-        strokeWidth={1.3}
-      />
-      {/* 1 straight center step between West (9h) & East (10h) mid-landing (0 winders!) */}
-      <rect
-        x={xWest + wFlight}
-        y={pz(midEnd)}
-        width={gap}
-        height={px(midLen)}
-        fill="var(--cad-stair-fill)"
-        stroke="var(--cad-ink)"
-        strokeWidth={1.2}
-      />
+      {/* North Mid-Landing (Z=7.90..8.80) */}
+      <rect x={xWest} y={pz(midEnd)} width={wFlight} height={px(midLen)} fill="var(--cad-stair-fill)" stroke="var(--cad-ink)" strokeWidth={1.3} />
+      <rect x={xEast} y={pz(midEnd)} width={wEast} height={px(midLen)} fill="var(--cad-stair-fill)" stroke="var(--cad-ink)" strokeWidth={1.3} />
+      <rect x={xWest + wFlight} y={pz(midEnd)} width={gap} height={px(midLen)} fill="var(--cad-stair-fill)" stroke="var(--cad-ink)" strokeWidth={1.2} />
 
-      {/* West Flight (X=0.20..1.10): rises North (7.90) -> South (5.90) */}
+      {/* West Flight (rises South 5.90 -> North 7.90) */}
       <rect
         x={xWest}
         y={pz(flightEnd)}
@@ -810,7 +731,7 @@ function renderStairPlan(floor: FloorId): React.ReactElement {
         />
       ))}
 
-      {/* East Flight (X=1.15..2.05): rises South (5.90) -> North (7.90) onto concrete top landing */}
+      {/* East Flight (rises North 7.90 -> South 5.90 onto Top Landing) */}
       <rect
         x={xEast}
         y={pz(flightEnd)}
@@ -829,105 +750,57 @@ function renderStairPlan(floor: FloorId): React.ReactElement {
           y2={pz(zt)}
           stroke="var(--cad-ink-muted)"
           strokeWidth={1.1}
-          strokeDasharray={floor === 'T1' && idx >= 4 ? '4 3' : undefined}
+          strokeDasharray={floor === 'T1' && idx <= 3 ? '4 3' : undefined}
         />
       ))}
 
-      {/* Center glass railing 10mm along flight span Z=5.90..7.90 (leaving mid-landing step Z=5.00..5.90 unobstructed) */}
-      <rect
-        x={xWest + wFlight + 1}
-        y={pz(flightEnd)}
-        width={gap - 2}
-        height={px(treadsLen)}
-        fill="var(--cad-glass)"
-        opacity={0.75}
-      />
+      {/* Center glass gap */}
+      <rect x={xWest + wFlight + 1} y={pz(flightEnd)} width={Math.max(4, gap - 2)} height={px(treadsLen)} fill="var(--cad-glass)" opacity={0.75} />
 
-      {/* Glass guardrail along T2 central landing edge (X=2.05) ONLY spans Z=5.00..7.90 (NEVER blocks Z=7.90..8.80) */}
-      {floor === 'T2' && (
-        <line
-          x1={px(2.05)}
-          y1={pz(midStart)}
-          x2={px(2.05)}
-          y2={pz(flightEnd)}
-          stroke="var(--cad-glass-stroke)"
-          strokeWidth={3}
-        />
-      )}
+      {/* Guardrails from SHARED_GEOMETRY (horizontal or vertical) */}
+      {SHARED_GEOMETRY.guardrails
+        .filter((g) => g.floor === floor && g.id.includes('stair'))
+        .map((g) => {
+          const isHoriz = g.x1 - g.x0 >= g.z1 - g.z0;
+          return (
+            <line
+              key={g.id}
+              x1={px(isHoriz ? g.x0 : (g.x0 + g.x1) / 2)}
+              y1={pz(isHoriz ? (g.z0 + g.z1) / 2 : g.z0)}
+              x2={px(isHoriz ? g.x1 : (g.x0 + g.x1) / 2)}
+              y2={pz(isHoriz ? (g.z0 + g.z1) / 2 : g.z1)}
+              stroke="var(--cad-glass-stroke)"
+              strokeWidth={3}
+            />
+          );
+        })}
 
-      {/* T3 stairwell & skylight guardrails ONLY along cutout edges (NEVER blocks Z=7.90..8.80) */}
-      {floor === 'T3' && (
-        <g stroke="var(--cad-glass-stroke)" strokeWidth={2.8}>
-          <line x1={px(2.05)} y1={pz(midStart)} x2={px(2.05)} y2={pz(SKYLIGHT.zStart)} />
-          <line x1={px(2.05)} y1={pz(SKYLIGHT.zStart)} x2={px(SKYLIGHT.xEnd)} y2={pz(SKYLIGHT.zStart)} />
-          <line x1={px(SKYLIGHT.xEnd)} y1={pz(SKYLIGHT.zStart)} x2={px(SKYLIGHT.xEnd)} y2={pz(SKYLIGHT.zEnd)} />
-          <line x1={px(2.05)} y1={pz(SKYLIGHT.zEnd)} x2={px(SKYLIGHT.xEnd)} y2={pz(SKYLIGHT.zEnd)} />
-          <line x1={px(2.05)} y1={pz(SKYLIGHT.zEnd)} x2={px(2.05)} y2={pz(flightEnd)} />
-        </g>
-      )}
-
-      {/* Cut break line across stair flights */}
-      {floor !== 'T3' ? (
-        <g>
-          <line
-            x1={xWest - 6}
-            y1={pz(flightStart + 0.8)}
-            x2={xEast + wEast + 6}
-            y2={pz(flightStart + 1.2)}
-            stroke="var(--cad-ink)"
-            strokeWidth={1.6}
-          />
-          <line
-            x1={xWest - 6}
-            y1={pz(flightStart + 0.88)}
-            x2={xEast + wEast + 6}
-            y2={pz(flightStart + 1.28)}
-            stroke="var(--cad-ink)"
-            strokeWidth={1.6}
-          />
-        </g>
-      ) : null}
-
-      {/* Walkline & UP / DOWN direction arrow: West N->S -> Mid-step -> East S->N onto Top Landing */}
+      {/* Walkline & UP / DOWN arrow */}
       {floor !== 'T3' ? (
         <g>
           <polyline
-            points={`${xWest + wFlight / 2},${pz(flightEnd - 0.05)} ${xWest + wFlight / 2},${pz(midZ)} ${xEast + wEast / 2},${pz(midZ)} ${xEast + wEast / 2},${pz(flightEnd + 0.1)}`}
+            points={`${xWest + wFlight / 2},${pz(flightStart + 0.08)} ${xWest + wFlight / 2},${pz(midZ)} ${xEast + wEast / 2},${pz(midZ)} ${xEast + wEast / 2},${pz(flightStart - 0.12)}`}
             fill="none"
             stroke="var(--cad-accent)"
             strokeWidth={1.8}
             markerEnd="url(#arrow-up)"
           />
-          <circle cx={xWest + wFlight / 2} cy={pz(flightEnd - 0.05)} r={4} fill="var(--cad-accent)" />
-          <text
-            x={xWest + wFlight / 2}
-            y={pz(flightEnd + 0.14)}
-            textAnchor="middle"
-            fontSize={10.5}
-            fontWeight={700}
-            fill="var(--cad-accent)"
-          >
+          <circle cx={xWest + wFlight / 2} cy={pz(flightStart + 0.08)} r={4} fill="var(--cad-accent)" />
+          <text x={xWest + wFlight / 2} y={pz(flightStart - 0.15)} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--cad-accent)">
             LÊN ({stair.risers})
           </text>
         </g>
       ) : (
         <g>
           <polyline
-            points={`${xEast + wEast / 2},${pz(flightEnd)} ${xEast + wEast / 2},${pz(midZ)} ${xWest + wFlight / 2},${pz(midZ)} ${xWest + wFlight / 2},${pz(flightEnd - 0.08)}`}
+            points={`${xEast + wEast / 2},${pz(flightStart)} ${xEast + wEast / 2},${pz(midZ)} ${xWest + wFlight / 2},${pz(midZ)} ${xWest + wFlight / 2},${pz(flightStart + 0.08)}`}
             fill="none"
             stroke="var(--cad-accent)"
             strokeWidth={1.6}
             strokeDasharray="4 3"
             markerEnd="url(#arrow-up)"
           />
-          <text
-            x={xEast + wEast / 2}
-            y={pz(flightEnd + 0.14)}
-            textAnchor="middle"
-            fontSize={10}
-            fontWeight={700}
-            fill="var(--cad-accent)"
-          >
+          <text x={xEast + wEast / 2} y={pz(flightStart - 0.15)} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--cad-accent)">
             XUỐNG T2
           </text>
         </g>
@@ -938,36 +811,32 @@ function renderStairPlan(floor: FloorId): React.ReactElement {
 
 function renderRoomZones(rooms: readonly RoomZoneSpec[]): React.ReactElement {
   return (
-    <g className="cad-rooms">
+    <g className="cad-room-zones">
       {rooms.map((room) => {
         const r = rectFromSpec(room.x, room.z, room.w, room.d);
-        let fill = 'transparent';
+        let fill = 'var(--cad-room-living)';
         if (room.category === 'outdoor') fill = 'var(--cad-outdoor)';
         else if (room.category === 'wet') fill = 'var(--cad-wet)';
+        else if (room.category === 'bedroom') fill = 'var(--cad-bedroom)';
+        else if (room.category === 'circulation') fill = 'var(--cad-circulation)';
         else if (room.category === 'worship') fill = 'var(--cad-worship)';
-        else if (room.category === 'utility') fill = 'var(--cad-utility)';
+
         return (
           <g key={room.id}>
-            <rect x={r.x} y={r.y} width={r.width} height={r.height} fill={fill} />
+            <rect
+              x={r.x}
+              y={r.y}
+              width={r.width}
+              height={r.height}
+              fill={fill}
+              stroke="var(--cad-grid)"
+              strokeWidth={0.6}
+            />
             {room.category === 'outdoor' && (
-              <rect
-                x={r.x}
-                y={r.y}
-                width={r.width}
-                height={r.height}
-                fill="url(#hatch-outdoor)"
-                opacity={0.55}
-              />
+              <rect x={r.x} y={r.y} width={r.width} height={r.height} fill="url(#hatch-outdoor)" />
             )}
             {room.category === 'wet' && (
-              <rect
-                x={r.x}
-                y={r.y}
-                width={r.width}
-                height={r.height}
-                fill="url(#grid-wet)"
-                opacity={0.55}
-              />
+              <rect x={r.x} y={r.y} width={r.width} height={r.height} fill="url(#grid-wet)" />
             )}
           </g>
         );
@@ -978,63 +847,129 @@ function renderRoomZones(rooms: readonly RoomZoneSpec[]): React.ReactElement {
 
 function renderArchitecturalDetails(floor: FloorId): React.ReactElement | null {
   if (floor === 'T2') {
+    const lv = SHARED_GEOMETRY.facade.louvers;
+    const cs = SHARED_GEOMETRY.corridorSkylight;
+    const ces = SHARED_GEOMETRY.coreEastSkylight;
+    const rlc = SHARED_GEOMETRY.rearLoggiaCanopy;
     return (
       <g className="cad-arch-details">
-        {/* Arched front balcony curve & West-South sun louvers */}
-        <path
-          d={`M ${px(0.2)} ${pz(0.05)} Q ${px(2.25)} ${pz(-0.12)} ${px(4.3)} ${pz(0.05)}`}
-          fill="none"
-          stroke="var(--cad-wall-ext)"
-          strokeWidth={3.5}
+        {/* Minimalist Rectangular SW Steel-Box Sun Louvers from SHARED_GEOMETRY */}
+        {Array.from({ length: lv.count }).map((_, i) => {
+          const lx = lv.xStart + i * lv.stepX;
+          return (
+            <rect
+              key={`t2-louver-${i}`}
+              x={px(lx)}
+              y={pz(lv.z + lv.depthM)}
+              width={px(lv.widthM)}
+              height={px(lv.depthM)}
+              fill="#334155"
+            />
+          );
+        })}
+        {/* Overhead Polycarbonate Skylight over East Corridor (Bay 2-3 & Bay 3) & Drying Loggia */}
+        <rect
+          x={px(ces.xStart)}
+          y={pz(ces.zEnd)}
+          width={px(ces.xEnd - ces.xStart)}
+          height={px(ces.zEnd - ces.zStart)}
+          fill="var(--cad-sky-glass)"
+          opacity={0.26}
+          stroke="var(--cad-sky-stroke)"
+          strokeWidth={1.3}
+          strokeDasharray="6 4"
         />
-        {Array.from({ length: 8 }).map((_, i) => (
-          <line
-            key={`t2-louver-${i}`}
-            x1={px(0.32 + i * 0.18)}
-            y1={pz(0.02)}
-            x2={px(0.32 + i * 0.18)}
-            y2={pz(0.18)}
-            stroke="#92623a"
-            strokeWidth={3.5}
-          />
-        ))}
+        <rect
+          x={px(cs.xStart)}
+          y={pz(cs.zEnd)}
+          width={px(cs.xEnd - cs.xStart)}
+          height={px(cs.zEnd - cs.zStart)}
+          fill="var(--cad-sky-glass)"
+          opacity={0.28}
+          stroke="var(--cad-sky-stroke)"
+          strokeWidth={1.3}
+          strokeDasharray="6 4"
+        />
+        <rect
+          x={px(rlc.xStart)}
+          y={pz(rlc.zEnd)}
+          width={px(rlc.xEnd - rlc.xStart)}
+          height={px(rlc.zEnd - rlc.zStart)}
+          fill="none"
+          stroke="var(--cad-glass-stroke)"
+          strokeWidth={1.2}
+          strokeDasharray="8 5"
+        />
       </g>
     );
   }
 
   if (floor === 'T3') {
-    const bay1 = BAYS[0];
-    const bay4 = BAYS[3];
+    const t3Ext = SHARED_GEOMETRY.t3FloorExtent;
+    const cs = SHARED_GEOMETRY.corridorSkylight;
+    const ces = SHARED_GEOMETRY.coreEastSkylight;
+    const tp = SHARED_GEOMETRY.waterTankPad;
     return (
       <g className="cad-arch-details">
-        {/* Pergola overhead beams across Bay 1 terrace */}
-        {Array.from({ length: 6 }).map((_, i) => {
-          const zBeam = 0.75 + i * 0.75;
-          if (zBeam >= bay1.zEnd) return null;
-          return (
-            <line
-              key={`pergola-${i}`}
-              x1={px(0.2)}
-              y1={pz(zBeam)}
-              x2={px(4.3)}
-              y2={pz(zBeam)}
-              stroke="#92623a"
-              strokeWidth={2}
-              strokeDasharray="8 6"
-              opacity={0.75}
-            />
-          );
-        })}
-        {/* Translucent laundry roof dashed outline over Bay 4 */}
+        {/* Open-sky unbuilt Bay 4 & 5 zone (Z = 11.40..16.00) */}
         <rect
           x={px(0.2)}
-          y={pz(bay4.zEnd)}
+          y={pz(16.0)}
           width={px(4.1)}
-          height={px(bay4.depth)}
-          fill="none"
-          stroke="var(--cad-glass-stroke)"
+          height={px(16.0 - t3Ext.zEnd)}
+          fill="var(--cad-paper)"
+          opacity={0.75}
+          stroke="var(--cad-grid)"
+          strokeWidth={1}
+          strokeDasharray="8 5"
+        />
+        <text x={px(2.25)} y={pz(13.7)} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--cad-ink-muted)">
+          KHOẢNG TRỜI HỞ (KHÔNG ĐỔ SÀN TUM · TIẾT KIỆM &lt; 1 TỶ)
+        </text>
+        {/* East open strip feeding daylight to T2 polycarbonate corridor (Bay 2-3 & Bay 3) */}
+        <rect
+          x={px(ces.xStart)}
+          y={pz(ces.zEnd)}
+          width={px(ces.xEnd - ces.xStart)}
+          height={px(ces.zEnd - ces.zStart)}
+          fill="var(--cad-sky-glass)"
+          opacity={0.28}
+          stroke="var(--cad-sky-stroke)"
+          strokeWidth={1.2}
+          strokeDasharray="5 4"
+        />
+        <rect
+          x={px(cs.xStart)}
+          y={pz(cs.zEnd)}
+          width={px(cs.xEnd - cs.xStart)}
+          height={px(cs.zEnd - cs.zStart)}
+          fill="var(--cad-sky-glass)"
+          opacity={0.35}
+          stroke="var(--cad-sky-stroke)"
           strokeWidth={1.3}
-          strokeDasharray="10 5"
+          strokeDasharray="5 4"
+        />
+        <text
+          x={px((cs.xStart + cs.xEnd) / 2)}
+          y={pz((cs.zStart + cs.zEnd) / 2)}
+          textAnchor="middle"
+          fontSize={9}
+          fontWeight={700}
+          fill="var(--cad-sky-stroke)"
+          transform={`rotate(-90 ${px((cs.xStart + cs.xEnd) / 2)} ${pz((cs.zStart + cs.zEnd) / 2)})`}
+        >
+          MÁI POLY HÀNH LANG T2
+        </text>
+        {/* Tank pad outline on Worship BTCT roof */}
+        <rect
+          x={px(tp.xStart)}
+          y={pz(tp.zEnd)}
+          width={px(tp.xEnd - tp.xStart)}
+          height={px(tp.zEnd - tp.zStart)}
+          fill="none"
+          stroke="var(--cad-accent)"
+          strokeWidth={1.1}
+          strokeDasharray="4 3"
         />
       </g>
     );
@@ -1044,12 +979,7 @@ function renderArchitecturalDetails(floor: FloorId): React.ReactElement | null {
 }
 
 function renderSkylightOverlay(floor: FloorId): React.ReactElement {
-  const sky = rectFromSpec(
-    SKYLIGHT.xStart,
-    SKYLIGHT.zStart,
-    SKYLIGHT.widthX,
-    SKYLIGHT.depthZ,
-  );
+  const sky = rectFromSpec(SKYLIGHT.xStart, SKYLIGHT.zStart, SKYLIGHT.widthX, SKYLIGHT.depthZ);
   const cx = sky.x + sky.width / 2;
   const cy = sky.y + sky.height / 2;
 
@@ -1061,57 +991,16 @@ function renderSkylightOverlay(floor: FloorId): React.ReactElement {
         width={sky.width}
         height={sky.height}
         fill={floor === 'T3' ? 'var(--cad-sky-glass)' : 'none'}
+        opacity={floor === 'T3' ? 0.38 : 1}
         stroke="var(--cad-sky-stroke)"
-        strokeWidth={floor === 'T3' ? 2.2 : 1.8}
+        strokeWidth={floor === 'T3' ? 2 : 1.5}
         strokeDasharray={floor === 'T3' ? undefined : '7 4'}
       />
-      <line
-        x1={sky.x}
-        y1={sky.y}
-        x2={sky.x + sky.width}
-        y2={sky.y + sky.height}
-        stroke="var(--cad-sky-stroke)"
-        strokeWidth={1}
-        strokeDasharray="5 4"
-      />
-      <line
-        x1={sky.x + sky.width}
-        y1={sky.y}
-        x2={sky.x}
-        y2={sky.y + sky.height}
-        stroke="var(--cad-sky-stroke)"
-        strokeWidth={1}
-        strokeDasharray="5 4"
-      />
-      {floor === 'T3' && (
-        <>
-          <rect
-            x={sky.x - 10}
-            y={sky.y - 10}
-            width={sky.width + 20}
-            height={sky.height + 20}
-            fill="none"
-            stroke="var(--cad-ink)"
-            strokeWidth={1.5}
-          />
-          {Array.from({ length: 8 }).map((_, i) => (
-            <line
-              key={`louver-sky-${i}`}
-              x1={sky.x + 15 + i * 24}
-              y1={sky.y - 10}
-              x2={sky.x + 15 + i * 24}
-              y2={sky.y}
-              stroke="var(--cad-wind)"
-              strokeWidth={1.6}
-            />
-          ))}
-        </>
-      )}
-      <rect x={cx - 54} y={cy - 14} width={108} height={28} rx={4} fill="var(--cad-paper)" opacity={0.92} />
-      <text x={cx} y={cy - 1} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--cad-sky-stroke)">
-        {floor === 'T3' ? 'MÁI KÍNH +10,15' : 'GIẾNG TRỜI'}
+      <rect x={cx - 54} y={cy - 14} width={108} height={28} rx={4} fill="var(--cad-paper)" opacity={0.9} />
+      <text x={cx} y={cy - 1} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="var(--cad-sky-stroke)">
+        {floor === 'T3' ? `MÁI KÍNH +${formatM(ELEVATIONS.skylightGlass.y)}` : 'GIẾNG TRỜI THANG'}
       </text>
-      <text x={cx} y={cy + 11} textAnchor="middle" fontSize={9.5} fill="var(--cad-ink-muted)">
+      <text x={cx} y={cy + 11} textAnchor="middle" fontSize={9} fill="var(--cad-ink-muted)">
         {formatM(SKYLIGHT.widthX)} × {formatM(SKYLIGHT.depthZ)} m
       </text>
     </g>
@@ -1121,26 +1010,17 @@ function renderSkylightOverlay(floor: FloorId): React.ReactElement {
 function renderWindSunOverlay(floor: FloorId): React.ReactElement {
   return (
     <g className="cad-wind-sun">
-      {/* Natural SE -> Skylight -> North ventilation flow arrows */}
       <path
-        d={`M ${px(3.2)} ${pz(-0.6)} C ${px(3.1)} ${pz(1.8)}, ${px(3.2)} ${pz(4.8)}, ${px(1.55)} ${pz(6.5)}`}
+        d={`M ${px(3.0)} ${pz(-0.6)} C ${px(3.2)} ${pz(2.2)}, ${px(3.85)} ${pz(6.5)}, ${px(2.4)} ${pz(14.8)}`}
         fill="none"
         stroke="var(--cad-wind)"
-        strokeWidth={2.8}
-        strokeDasharray="10 6"
-        markerEnd="url(#arrow-wind)"
-      />
-      <path
-        d={`M ${px(3.3)} ${pz(8.5)} C ${px(3.1)} ${pz(10.8)}, ${px(2.1)} ${pz(13.2)}, ${px(1.3)} ${pz(15.6)}`}
-        fill="none"
-        stroke="var(--cad-wind)"
-        strokeWidth={2.4}
+        strokeWidth={2.6}
         strokeDasharray="10 6"
         markerEnd="url(#arrow-wind)"
       />
       {floor === 'T2' && (
         <path
-          d={`M ${px(3.8)} ${pz(8.8)} L ${px(3.8)} ${pz(11.4)} L ${px(1.8)} ${pz(14.8)}`}
+          d={`M ${px(3.85)} ${pz(14.5)} L ${px(3.85)} ${pz(9.0)} L ${px(1.5)} ${pz(7.2)}`}
           fill="none"
           stroke="var(--cad-wind)"
           strokeWidth={2.2}
@@ -1148,38 +1028,31 @@ function renderWindSunOverlay(floor: FloorId): React.ReactElement {
           markerEnd="url(#arrow-wind)"
         />
       )}
-      <text x={px(3.25)} y={pz(-0.75)} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--cad-wind)">
+      <text x={px(3.05)} y={pz(-0.75)} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--cad-wind)">
         GIÓ MÁT ĐÔNG–NAM
       </text>
-      <text x={px(1.45)} y={pz(16.25)} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="var(--cad-wind)">
-        THOÁT GIÓ BẮC &amp; GIẾNG TRỜI
+      <text x={px(2.25)} y={pz(16.25)} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="var(--cad-wind)">
+        THÔNG GIÓ BẮC &amp; GIẾNG TRỜI
       </text>
 
-      {/* Afternoon SW Sun Rays (outside lot South edge, clear of front street label) */}
-      {[0, 1, 2].map((i) => {
-        const sx = px(-0.95 + i * 0.45);
-        const sy = pz(-0.82);
-        const ex = px(-0.1 + i * 0.45);
-        const ey = pz(-0.06);
-        return (
-          <line
-            key={`sun-ray-${i}`}
-            x1={sx}
-            y1={sy}
-            x2={ex}
-            y2={ey}
-            stroke="var(--cad-sun)"
-            strokeWidth={2.2}
-            markerEnd="url(#arrow-sun)"
-          />
-        );
-      })}
+      {[0, 1, 2].map((i) => (
+        <line
+          key={`sun-ray-${i}`}
+          x1={px(-0.95 + i * 0.45)}
+          y1={pz(-0.82)}
+          x2={px(-0.1 + i * 0.45)}
+          y2={pz(-0.06)}
+          stroke="var(--cad-sun)"
+          strokeWidth={2.2}
+          markerEnd="url(#arrow-sun)"
+        />
+      ))}
       <text x={px(-0.95)} y={pz(-1.04)} textAnchor="start" fontSize={10.5} fontWeight={700} fill="var(--cad-sun)">
         NẮNG CHIỀU TÂY–NAM
       </text>
       {floor === 'T2' && (
-        <text x={px(0.95)} y={pz(0.72)} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#92623a">
-          LAM CHẮN NẮNG
+        <text x={px(0.95)} y={pz(0.68)} textAnchor="middle" fontSize={9} fontWeight={700} fill="#334155">
+          7 LAM THÉP TỐI GIẢN
         </text>
       )}
     </g>
@@ -1191,7 +1064,6 @@ function renderGridAndDimensions(): React.ReactElement {
     { label: '1', z: 0.0 },
     ...BAYS.map((b, idx) => ({ label: String(idx + 2), z: b.zEnd })),
   ];
-
   const xGridLines = [
     { label: 'A', x: 0.1 },
     { label: 'B', x: 4.4 },
@@ -1201,15 +1073,7 @@ function renderGridAndDimensions(): React.ReactElement {
     <g className="cad-grid-dims">
       {zGridLines.map((g) => (
         <g key={`grid-z-${g.label}`}>
-          <line
-            x1={px(-1.25)}
-            y1={pz(g.z)}
-            x2={px(4.8)}
-            y2={pz(g.z)}
-            stroke="var(--cad-grid)"
-            strokeWidth={0.9}
-            strokeDasharray="12 5 2 5"
-          />
+          <line x1={px(-1.25)} y1={pz(g.z)} x2={px(4.8)} y2={pz(g.z)} stroke="var(--cad-grid)" strokeWidth={0.9} strokeDasharray="12 5 2 5" />
           <circle cx={px(-1.42)} cy={pz(g.z)} r={16} fill="var(--cad-paper)" stroke="var(--cad-dim)" strokeWidth={1.3} />
           <text x={px(-1.42)} y={pz(g.z) + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--cad-ink)">
             {g.label}
@@ -1219,15 +1083,7 @@ function renderGridAndDimensions(): React.ReactElement {
 
       {xGridLines.map((g) => (
         <g key={`grid-x-${g.label}`}>
-          <line
-            x1={px(g.x)}
-            y1={pz(16.95)}
-            x2={px(g.x)}
-            y2={pz(-0.5)}
-            stroke="var(--cad-grid)"
-            strokeWidth={0.9}
-            strokeDasharray="12 5 2 5"
-          />
+          <line x1={px(g.x)} y1={pz(16.95)} x2={px(g.x)} y2={pz(-0.5)} stroke="var(--cad-grid)" strokeWidth={0.9} strokeDasharray="12 5 2 5" />
           <circle cx={px(g.x)} cy={pz(17.12)} r={16} fill="var(--cad-paper)" stroke="var(--cad-dim)" strokeWidth={1.3} />
           <text x={px(g.x)} y={pz(17.12) + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--cad-ink)">
             {g.label}
@@ -1239,8 +1095,6 @@ function renderGridAndDimensions(): React.ReactElement {
         <line x1={px(0)} y1={pz(16.6)} x2={px(4.5)} y2={pz(16.6)} stroke="var(--cad-dim)" strokeWidth={1.2} />
         <line x1={px(0)} y1={pz(16.1)} x2={px(0)} y2={pz(16.75)} stroke="var(--cad-dim)" strokeWidth={0.9} />
         <line x1={px(4.5)} y1={pz(16.1)} x2={px(4.5)} y2={pz(16.75)} stroke="var(--cad-dim)" strokeWidth={0.9} />
-        <line x1={px(0) - 5} y1={pz(16.6) + 5} x2={px(0) + 5} y2={pz(16.6) - 5} stroke="var(--cad-dim)" strokeWidth={1.8} />
-        <line x1={px(4.5) - 5} y1={pz(16.6) + 5} x2={px(4.5) + 5} y2={pz(16.6) - 5} stroke="var(--cad-dim)" strokeWidth={1.8} />
         <text x={px(2.25)} y={pz(16.72)} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--cad-ink)">
           4,50 m (0,20 + 4,10 + 0,20)
         </text>
@@ -1270,8 +1124,6 @@ function renderGridAndDimensions(): React.ReactElement {
         <line x1={px(-0.6) - 5} y1={pz(16.0) + 5} x2={px(-0.6) + 5} y2={pz(16.0) - 5} stroke="var(--cad-dim)" strokeWidth={1.8} />
 
         <line x1={px(-1.02)} y1={pz(0)} x2={px(-1.02)} y2={pz(16.0)} stroke="var(--cad-dim)" strokeWidth={1.2} />
-        <line x1={px(-1.02) - 5} y1={pz(0) + 5} x2={px(-1.02) + 5} y2={pz(0) - 5} stroke="var(--cad-dim)" strokeWidth={1.8} />
-        <line x1={px(-1.02) - 5} y1={pz(16.0) + 5} x2={px(-1.02) + 5} y2={pz(16.0) - 5} stroke="var(--cad-dim)" strokeWidth={1.8} />
         <text
           x={px(-1.14)}
           y={pz(8.0)}
@@ -1286,7 +1138,7 @@ function renderGridAndDimensions(): React.ReactElement {
       </g>
 
       <text x={px(2.25)} y={pz(-1.35)} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--cad-accent)">
-        ▲ MẶT TIỀN HƯỚNG NAM — ĐƯỜNG / VỈA HÈ (-0,20 m)
+        ▲ MẶT TIỀN HƯỚNG NAM — ĐƯỜNG / VỈA HÈ ({formatM(ELEVATIONS.sidewalk.y)} m)
       </text>
     </g>
   );
@@ -1303,30 +1155,24 @@ function renderSidebarSheet(mode: PlanFloorMode, floor: FloorId): React.ReactEle
         <circle cx={0} cy={0} r={34} fill="var(--cad-panel)" stroke="var(--cad-dim)" strokeWidth={1.4} />
         <polygon points="0,-26 9,8 0,1 -9,8" fill="var(--cad-accent)" />
         <polygon points="0,24 7,6 0,1 -7,6" fill="var(--cad-ink-muted)" opacity={0.4} />
-        <text x={0} y={-38} textAnchor="middle" fontSize={12} fontWeight={800} fill="var(--cad-ink)">
-          BẮC (N)
-        </text>
-        <text x={0} y={50} textAnchor="middle" fontSize={10} fontWeight={600} fill="var(--cad-ink-muted)">
-          NAM (Mặt tiền)
-        </text>
+        <text x={0} y={-38} textAnchor="middle" fontSize={12} fontWeight={800} fill="var(--cad-ink)">BẮC (N)</text>
+        <text x={0} y={50} textAnchor="middle" fontSize={10} fontWeight={600} fill="var(--cad-ink-muted)">NAM (Mặt tiền)</text>
       </g>
 
       <rect x={baseX} y={-40} width={415} height={115} rx={8} fill="var(--cad-panel)" stroke="var(--cad-border)" strokeWidth={1.4} />
       <text x={baseX + 16} y={-12} fontSize={11} fontWeight={700} fill="var(--cad-accent)">
-        {info.code} · {HOUSE_SPEC.version} · NHÀ PHỐ XANH 4,5 × 16 M · PHỦ LÝ
+        {info.code} · {HOUSE_SPEC.version} TỐI GIẢN &lt; 1 TỶ · PHỦ LÝ
       </text>
-      <text x={baseX + 16} y={14} fontSize={15} fontWeight={800} fill="var(--cad-ink)">
-        {info.title}
-      </text>
+      <text x={baseX + 16} y={14} fontSize={14.5} fontWeight={800} fill="var(--cad-ink)">{info.title}</text>
       <text x={baseX + 16} y={38} fontSize={10.5} fill="var(--cad-ink-muted)">
-        Khổ đất: 4,50 × 16,00 m (72 m²) · Phần xây: 4,50 × 14,50 m
+        Khổ đất: 4,50 × 16,00 m (72 m²) · Phần xây chính: 4,50 × {formatM(HOUSE_SPEC.lot.builtDepthM)} m
       </text>
       <text x={baseX + 16} y={58} fontSize={10.5} fill="var(--cad-ink-muted)">
-        Trục khoang: {bayChain} = 16,00 m
+        Trục 5 khoang {HOUSE_SPEC.version}: {bayChain} = 16,00 m
       </text>
 
       <text x={baseX} y={115} fontSize={12.5} fontWeight={800} fill="var(--cad-ink)">
-        PHÂN CHIA 5 KHOANG V2-B THEO CHIỀU SÂU
+        PHÂN CHIA 5 KHOANG {HOUSE_SPEC.version} THEO CHIỀU SÂU
       </text>
       {BAYS.map((bay) => {
         const yTop = pz(bay.zEnd);
@@ -1335,44 +1181,16 @@ function renderSidebarSheet(mode: PlanFloorMode, floor: FloorId): React.ReactEle
           floor === 'T1' ? bay.summaryT1 : floor === 'T2' ? bay.summaryT2 : bay.summaryT3;
         return (
           <g key={`bay-card-${bay.id}`}>
-            <line
-              x1={px(4.5)}
-              y1={yTop}
-              x2={baseX}
-              y2={yTop}
-              stroke="var(--cad-grid)"
-              strokeWidth={1}
-              strokeDasharray="4 4"
-            />
-            <rect
-              x={baseX}
-              y={Math.max(130, yTop + 6)}
-              width={530}
-              height={Math.max(120, h - 12)}
-              rx={6}
-              fill="var(--cad-panel)"
-              stroke="var(--cad-border)"
-              strokeWidth={1.1}
-            />
-            <text
-              x={baseX + 14}
-              y={Math.max(154, yTop + 30)}
-              fontSize={12}
-              fontWeight={800}
-              fill="var(--cad-accent)"
-            >
+            <line x1={px(4.5)} y1={yTop} x2={baseX} y2={yTop} stroke="var(--cad-grid)" strokeWidth={1} strokeDasharray="4 4" />
+            <rect x={baseX} y={Math.max(130, yTop + 6)} width={530} height={Math.max(115, h - 12)} rx={6} fill="var(--cad-panel)" stroke="var(--cad-border)" strokeWidth={1.1} />
+            <text x={baseX + 14} y={Math.max(154, yTop + 30)} fontSize={12} fontWeight={800} fill="var(--cad-accent)">
               {bay.name} ({formatM(bay.depth)} m)
             </text>
-            <foreignObject
-              x={baseX + 14}
-              y={Math.max(162, yTop + 38)}
-              width={502}
-              height={Math.max(70, h - 54)}
-            >
+            <foreignObject x={baseX + 14} y={Math.max(162, yTop + 38)} width={502} height={Math.max(66, h - 54)}>
               <div
                 style={{
-                  fontSize: '12.5px',
-                  lineHeight: 1.4,
+                  fontSize: '12px',
+                  lineHeight: 1.38,
                   color: 'var(--cad-ink-muted)',
                   fontFamily: 'system-ui, -apple-system, sans-serif',
                 }}
@@ -1385,26 +1203,19 @@ function renderSidebarSheet(mode: PlanFloorMode, floor: FloorId): React.ReactEle
       })}
 
       <rect x={baseX} y={1620} width={530} height={110} rx={6} fill="var(--cad-panel)" stroke="var(--cad-border)" strokeWidth={1.2} />
-      <text x={baseX + 14} y={1644} fontSize={11.5} fontWeight={800} fill="var(--cad-ink)">
-        KÝ HIỆU BẢN VẼ KIẾN TRÚC
-      </text>
+      <text x={baseX + 14} y={1644} fontSize={11.5} fontWeight={800} fill="var(--cad-ink)">KÝ HIỆU BẢN VẼ KIẾN TRÚC</text>
       <rect x={baseX + 14} y={1658} width={28} height={10} fill="var(--cad-wall-ext)" />
       <text x={baseX + 50} y={1667} fontSize={10.5} fill="var(--cad-ink-muted)">Tường bao 0,20 m</text>
-
       <rect x={baseX + 185} y={1658} width={28} height={6} fill="var(--cad-wall-int)" />
       <text x={baseX + 221} y={1667} fontSize={10.5} fill="var(--cad-ink-muted)">Vách ngăn 0,11 m</text>
-
       <rect x={baseX + 360} y={1656} width={24} height={14} fill="var(--cad-outdoor)" stroke="var(--cad-plant-stroke)" strokeWidth={1} />
       <text x={baseX + 392} y={1667} fontSize={10.5} fill="var(--cad-ink-muted)">Vườn / Cây xanh</text>
-
       <rect x={baseX + 14} y={1686} width={28} height={14} fill="var(--cad-wet)" stroke="var(--cad-glass-stroke)" strokeWidth={1} />
-      <text x={baseX + 50} y={1697} fontSize={10.5} fill="var(--cad-ink-muted)">Khu ướt (WC / Lavabo)</text>
-
+      <text x={baseX + 50} y={1697} fontSize={10.5} fill="var(--cad-ink-muted)">Khu ướt (WC xếp chồng)</text>
       <rect x={baseX + 185} y={1686} width={28} height={14} fill="none" stroke="var(--cad-sky-stroke)" strokeWidth={1.5} strokeDasharray="4 3" />
       <text x={baseX + 221} y={1697} fontSize={10.5} fill="var(--cad-ink-muted)">
-        Giếng trời {formatM(SKYLIGHT.widthX)}×{formatM(SKYLIGHT.depthZ)} m
+        Mái sáng {formatM(SKYLIGHT.widthX)}×{formatM(SKYLIGHT.depthZ)} m
       </text>
-
       <line x1={baseX + 360} y1={1693} x2={baseX + 388} y2={1693} stroke="var(--cad-wind)" strokeWidth={2.2} strokeDasharray="5 3" />
       <text x={baseX + 394} y={1697} fontSize={10.5} fill="var(--cad-ink-muted)">Thông gió đối lưu</text>
     </g>
@@ -1419,16 +1230,12 @@ export function Plan2DCanvas({
 }: Plan2DCanvasProps): React.ReactElement {
   const floor = FLOOR_BY_MODE[mode];
   const rooms = ROOMS_BY_FLOOR[floor];
-  const roomMap = new Map(rooms.map((r) => [r.id, r]));
   const walls = WALL_SEGMENTS.filter((w) => w.floor === floor);
   const wallMap = new Map(walls.map((w) => [w.id, w]));
   const doors = DOOR_OPENINGS.filter((d) => d.floor === floor);
   const windows = WINDOW_OPENINGS.filter((w) => w.floor === floor);
   const cutouts = SLAB_CUTOUTS.filter((c) => c.floor === floor && c.level !== 'roof');
-  const furniture = showFurniture
-    ? FURNITURE_ITEMS.filter((f) => f.floor === floor)
-    : [];
-  const labels = ROOM_LABELS[floor];
+  const furniture = showFurniture ? FURNITURE_ITEMS.filter((f) => f.floor === floor) : [];
 
   return (
     <svg
@@ -1458,22 +1265,12 @@ export function Plan2DCanvas({
         </marker>
       </defs>
 
-      {/* Lot background */}
       <rect x={0} y={0} width={px(LOT_W)} height={px(LOT_D)} fill="var(--cad-paper)" />
-
-      {/* Room fills */}
       {renderRoomZones(rooms)}
-
-      {/* Slab cutouts / vertical voids from SLAB_CUTOUTS */}
       <g className="cad-cutouts">{cutouts.map(renderSlabCutout)}</g>
-
-      {/* Staircase from STAIRS */}
       {renderStairPlan(floor)}
-
-      {/* Furniture layer from FURNITURE_ITEMS */}
       {showFurniture && <g className="cad-furniture">{furniture.map(renderFurnitureSymbol)}</g>}
 
-      {/* Structural, partition, parapet & breezeblock walls from WALL_SEGMENTS */}
       <g className="cad-walls">
         {walls.map((wall) => {
           const r = rectFromSpec(wall.x, wall.z, wall.w, wall.d);
@@ -1504,37 +1301,29 @@ export function Plan2DCanvas({
         })}
       </g>
 
-      {/* Doors & Windows directly from DOOR_OPENINGS and WINDOW_OPENINGS */}
       <g className="cad-openings">
         {windows.map((win) => renderWindowFromSpec(win, wallMap))}
         {doors.map((door) => renderDoorFromSpec(door, wallMap))}
       </g>
 
-      {/* Architectural balcony louvers / pergola / translucent laundry roof */}
       {renderArchitecturalDetails(floor)}
-
-      {/* Skylight void / curb */}
       {renderSkylightOverlay(floor)}
-
-      {/* Grid axes & outer dimension chains */}
       {renderGridAndDimensions()}
-
-      {/* Wind & Sun passive bioclimatic overlay */}
       {showWindSun && renderWindSunOverlay(floor)}
 
-      {/* Clean non-colliding room labels & net area */}
+      {/* Dynamic Room Labels directly from ROOMS_BY_FLOOR */}
       <g className="cad-labels">
-        {labels.map((lbl, idx) => {
-          const room = roomMap.get(lbl.roomId);
-          const netArea = room ? room.netAreaM2 : 0;
-          const lx = px(lbl.x);
-          const ly = pz(lbl.z);
-          const pillW = lbl.compact ? 94 : 122;
-          const pillH = 30;
+        {rooms.map((room) => {
+          const lx = px(room.x + room.w / 2);
+          const ly = pz(room.z + room.d / 2);
+          const rotate = room.w <= 1.2 && room.d >= 2.0 ? -90 : 0;
+          const compact = room.w < 2.2 || room.d < 1.6;
+          const pillW = compact ? 104 : 136;
+          const pillH = 28;
           return (
             <g
-              key={`lbl-${floor}-${idx}`}
-              transform={lbl.rotate ? `rotate(${lbl.rotate} ${lx} ${ly})` : undefined}
+              key={`lbl-${room.id}`}
+              transform={rotate ? `rotate(${rotate} ${lx} ${ly})` : undefined}
             >
               <rect
                 x={lx - pillW / 2}
@@ -1547,32 +1336,17 @@ export function Plan2DCanvas({
                 strokeWidth={0.8}
                 opacity={0.92}
               />
-              <text
-                x={lx}
-                y={ly - 2}
-                textAnchor="middle"
-                fontSize={lbl.compact ? 9.5 : 10.5}
-                fontWeight={700}
-                fill="var(--cad-ink)"
-              >
-                {lbl.title}
+              <text x={lx} y={ly - 2} textAnchor="middle" fontSize={compact ? 9 : 10} fontWeight={700} fill="var(--cad-ink)">
+                {room.name}
               </text>
-              <text
-                x={lx}
-                y={ly + 10}
-                textAnchor="middle"
-                fontSize={9.5}
-                fontWeight={600}
-                fill="var(--cad-accent)"
-              >
-                {formatArea(netArea)}
+              <text x={lx} y={ly + 9} textAnchor="middle" fontSize={9} fontWeight={600} fill="var(--cad-accent)">
+                {formatArea(room.netAreaM2)}
               </text>
             </g>
           );
         })}
       </g>
 
-      {/* Architectural Sheet Key & Bay Summary */}
       {renderSidebarSheet(mode, floor)}
     </svg>
   );
